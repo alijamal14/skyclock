@@ -1,0 +1,99 @@
+{
+  "name": "skyclock",
+  "version": "1.0.0",
+  "description": "Astronomical sky theme switcher (System, Light, Dark, Dynamic sunrise-to-sunset) and interactive day/night world clock widget — zero-dependency vanilla JS & Web Component.",
+  "license": "MIT",
+  "type": "module",
+  "author": {
+    "name": "Ali Jamal",
+    "email": "alijamal14@live.com",
+    "url": "https://github.com/alijamal14"
+  },
+  "homepage": "https://alijamal14.github.io/skyclock/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/alijamal14/skyclock.git"
+  },
+  "bugs": {
+    "url": "https://github.com/alijamal14/skyclock/issues"
+  },
+  "keywords": [
+    "skyclock",
+    "theme-switcher",
+    "dark-mode",
+    "world-clock",
+    "suncalc",
+    "sunrise-sunset",
+    "day-night-map",
+    "solar-terminator",
+    "web-component",
+    "custom-element",
+    "vanilla-js",
+    "astronomy",
+    "clock",
+    "timezone"
+  ],
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "sideEffects": [
+    "**/*.css",
+    "./dist/element.js",
+    "./dist/chunks/*",
+    "./src/element.ts"
+  ],
+  "main": "./dist/skyclock.js",
+  "module": "./dist/skyclock.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/skyclock.js"
+    },
+    "./element": {
+      "types": "./dist/element.d.ts",
+      "import": "./dist/element.js"
+    },
+    "./style.css": "./dist/skyclock.css"
+  },
+  "unpkg": "./dist/skyclock.global.js",
+  "jsdelivr": "./dist/skyclock.global.js",
+  "files": [
+    "dist",
+    "LICENSE",
+    "THIRD_PARTY_NOTICES.md",
+    "README.md"
+  ],
+  "scripts": {
+    "dev": "vite --config vite.config.demo.ts",
+    "build:lib": "vite build --config vite.config.ts",
+    "build:cdn": "vite build --config vite.config.cdn.ts",
+    "build:demo": "vite build --config vite.config.demo.ts",
+    "build": "npm run build:lib && npm run build:cdn && npm run build:demo",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:e2e": "playwright test",
+    "lint:pkg": "publint",
+    "prepublishOnly": "npm run typecheck && npm test && npm run build && npm run lint:pkg"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.51.1",
+    "@types/d3-geo": "^3.1.0",
+    "@types/geojson": "^7946.0.16",
+    "@types/node": "^26.6.12",
+    "@types/suncalc": "^1.9.0",
+    "@types/topojson-client": "^3.1.5",
+    "@types/topojson-specification": "^1.0.5",
+    "d3-geo": "^3.1.1",
+    "happy-dom": "^17.4.4",
+    "publint": "^0.3.12",
+    "suncalc": "^1.9.0",
+    "topojson-client": "^3.1.0",
+    "typescript": "^5.8.2",
+    "vite": "^6.2.5",
+    "vite-plugin-dts": "^4.5.3",
+    "vitest": "^3.1.1",
+    "world-atlas": "^2.0.2"
+  }
+}

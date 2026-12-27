@@ -1,0 +1,104 @@
+import { expect, test } from '@playwright/test';
+import { mkdirSync } from 'node:fs';
+import { resolve } from 'node:path';
+
+const SHOTS_DIR = resolve(process.cwd(), 'docs/screenshots');
+
+test.describe('SkyClock interactive playground E2E', () => {
+  test('renders trigger, hover tooltip, Sky & theme scrubber, World Map, and Liquid Glass with zero console errors', async ({
+    page,
+  }) => {
+    const errors: string[] = [];
+    page.on('pageerror', (err) => errors.push(err.message));
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') errors.push(msg.text());
+    });
+
+    await page.goto('/');
+
+    const heroBtn = page.locator('#hero-clock .sc-btn');
+    await expect(heroBtn).toBeVisible();
+    await expect(heroBtn.locator('.sc-sky-svg')).toBeVisible();
+
+    // Hover tooltip card appears with local time & pinned world clocks
+    await heroBtn.hover();
+    const hoverCard = page.locator('.sc-hover:not([hidden])');
+    await expect(hoverCard).toBeVisible({ timeout: 3000 });
+    await expect(hoverCard.locator('.sc-h-row')).toHaveCount(3);
+
+    // Click to open Sky & theme popover
+    await heroBtn.click();
+    const pop = page.locator('.sc-popover:not([hidden])');
+    await expect(pop).toBeVisible();
+    await expect(pop.locator('.sc-stage .sc-sky-svg')).toBeVisible();
+
+    // Switch to Light theme explicitly and capture Light Sky screenshot
+    await pop.locator('[data-theme-mode="light"]').click();
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+
+    // Scrub to golden hour (17:30) and verify Preview chip + Back to now
+    const scrubber = pop.locator('.sc-scrub input[type="range"]');
+    await scrubber.fill('1050');
+    await scrubber.dispatchEvent('input');
+    await expect(pop.locator('.sc-prev')).toBeVisible();
+    await expect(pop.locator('[data-sky-now]')).toBeVisible();
+
+    mkdirSync(SHOTS_DIR, { recursive: true });
+    await pop.screenshot({ path: resolve(SHOTS_DIR, 'sky-light.png'), animations: 'disabled' });
+
+    // Back to now resets preview chip
+    await pop.locator('[data-sky-now]').click();
+    await expect(pop.locator('.sc-prev')).toBeHidden();
+
+    // Switch to Dark theme, scrub to bright midday (12:30), and capture Dark Sky screenshot
+    await pop.locator('[data-theme-mode="dark"]').click();
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+    await expect(page.locator('html')).toHaveClass(/\bdark\b/);
+    await scrubber.fill('750');
+    await scrubber.dispatchEvent('input');
+    await pop.screenshot({ path: resolve(SHOTS_DIR, 'sky-dark.png'), animations: 'disabled' });
+
+    // Switch to World Clock tab — lazy loads Natural Earth SVG map
+    await pop.locator('[data-sktab="world"]').click();
+    const mapSvg = pop.locator('.sc-wm-svg');
+    await expect(mapSvg).toBeVisible({ timeout: 5000 });
+    await expect(pop.locator('.sc-wc-row')).toHaveCount(4); // Here + 3 default cities
+
+    // Shift time by +4 hours and verify label + Back to now button
+    const shiftSlider = pop.locator('.sc-wm-shift input[type="range"]');
+    await shiftSlider.fill('240');
+    await shiftSlider.dispatchEvent('input');
+    await expect(pop.locator('.sc-wm-shv')).toContainText('+4 h');
+    await expect(pop.locator('[data-wc-now]')).toBeVisible();
+
+    // Capture World Map screenshot
+    await pop.screenshot({ path: resolve(SHOTS_DIR, 'world-map.png'), animations: 'disabled' });
+
+    // Reset shift and add a city via search
+    await pop.locator('[data-wc-now]').click();
+    const search = pop.locator('.sc-wc-search input');
+    await search.fill('Paris');
+    const firstSuggestion = pop.locator('.sc-wc-sug li').first();
+    await expect(firstSuggestion).toContainText('Paris');
+    await firstSuggestion.dispatchEvent('mousedown');
+    await expect(pop.locator('.sc-wc-row')).toHaveCount(5);
+
+    // Close hero popover via Escape
+    await page.keyboard.press('Escape');
+    await expect(pop).toBeHidden();
+
+    // Open Liquid Glass variant, scrub to starry night (22:00), and capture screenshot
+    const glassBtn = page.locator('#demo-glass .sc-btn');
+    await glassBtn.scrollIntoViewIfNeeded();
+    await glassBtn.click();
+    const glassPop = page.locator('.sc-popover.sc-glass:not([hidden])');
+    await expect(glassPop).toBeVisible();
+    await glassPop.locator('[data-sktab="sky"]').click();
+    const glassScrubber = glassPop.locator('.sc-scrub input[type="range"]');
+    await glassScrubber.fill('1320');
+    await glassScrubber.dispatchEvent('input');
+    await glassPop.screenshot({ path: resolve(SHOTS_DIR, 'sky-glass.png'), animations: 'disabled' });
+
+    expect(errors).toEqual([]);
+  });
+});

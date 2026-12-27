@@ -1,0 +1,235 @@
+import SunCalc from 'suncalc';
+import type { ResolvedTheme, SkyLocation, SkySnapshot, SunPhase, SunTimesResult } from './types';
+
+const RAD = Math.PI / 180;
+const DEG = 180 / Math.PI;
+const OBLIQUITY = RAD * 23.4397;
+
+export interface SkyPalette {
+  s0: string;
+  s1: string;
+  s2: string;
+  h3: string;
+  h2: string;
+  h1: string;
+  ho: string;
+  ro: string;
+  cl: string;
+}
+
+export interface SceneGeometry {
+  w: number;
+  h: number;
+  hz: number;
+  top: number;
+  sr: number;
+  mr: number;
+}
+
+export const clamp01 = (v: number): number => Math.max(0, Math.min(1, v));
+
+export const wrapLongitude = (x: number): number => ((((x % 360) + 540) % 360) - 180);
+
+/**
+ * Computes sun & moon positions, moon illumination, and solar times for a date and location.
+ */
+export function getSkySnapshot(date: Date, loc: SkyLocation): SkySnapshot {
+  const sp = SunCalc.getPosition(date, loc.lat, loc.lng);
+  const mp = SunCalc.getMoonPosition(date, loc.lat, loc.lng);
+  const mi = SunCalc.getMoonIllumination(date);
+  const noon = new Date(date);
+  noon.setHours(12, 0, 0, 0);
+  const times = SunCalc.getTimes(noon, loc.lat, loc.lng) as unknown as SunTimesResult;
+
+  return {
+    date,
+    loc,
+    sunAlt: sp.altitude * DEG,
+    sunAz: sp.azimuth * DEG,
+    moonAlt: mp.altitude * DEG,
+    moonAz: mp.azimuth * DEG,
+    frac: mi.fraction,
+    phase: mi.phase,
+    times,
+  };
+}
+
+export function getSunTimes(date: Date, loc: Pick<SkyLocation, 'lat' | 'lng'>): SunTimesResult {
+  const noon = new Date(date);
+  noon.setHours(12, 0, 0, 0);
+  return SunCalc.getTimes(noon, loc.lat, loc.lng) as unknown as SunTimesResult;
+}
+
+export function getSunAltitudeDeg(date: Date, lat: number, lng: number): number {
+  return SunCalc.getPosition(date, lat, lng).altitude * DEG;
+}
+
+export function getMoonIllumination(date: Date): { fraction: number; phase: number; angle: number } {
+  return SunCalc.getMoonIllumination(date);
+}
+
+/**
+ * Light from sunrise (`-0.833°` horizon with refraction) to sunset; dark at night.
+ */
+export function resolveDynamicTheme(
+  date: Date,
+  loc: Pick<SkyLocation, 'lat' | 'lng'>,
+): ResolvedTheme {
+  return getSunAltitudeDeg(date, loc.lat, loc.lng) > -0.833 ? 'light' : 'dark';
+}
+
+export function getSunPhaseCategory(sunAltDeg: number): Exclude<SunPhase, 'na'> {
+  return sunAltDeg > 0 ? 'day' : sunAltDeg > -6 ? 'tw' : 'night';
+}
+
+/**
+ * Sub-solar and sub-lunar coordinates `[longitudeDeg, latitudeDeg]` for plotting on a world map.
+ */
+export function getSubSolarAndLunarPoints(date: Date): {
+  sun: [number, number];
+  moon: [number, number];
+} {
+  const d = date.valueOf() / 864e5 - 0.5 + 2440588 - 2451545;
+  const raDec = (l: number, b: number): [number, number] => [
+    Math.atan2(Math.sin(l) * Math.cos(OBLIQUITY) - Math.tan(b) * Math.sin(OBLIQUITY), Math.cos(l)),
+    Math.asin(Math.sin(b) * Math.cos(OBLIQUITY) + Math.cos(b) * Math.sin(OBLIQUITY) * Math.sin(l)),
+  ];
+  const M = RAD * (357.5291 + 0.98560028 * d);
+  const L =
+    M +
+    RAD * (1.9148 * Math.sin(M) + 0.02 * Math.sin(2 * M) + 0.0003 * Math.sin(3 * M)) +
+    RAD * 102.9372 +
+    Math.PI;
+  const [sra, sdec] = raDec(L, 0);
+  const gst = RAD * (280.16 + 360.9856235 * d);
+  const [mra, mdec] = raDec(
+    RAD * (218.316 + 13.176396 * d) +
+      RAD * 6.289 * Math.sin(RAD * (134.963 + 13.064993 * d)),
+    RAD * 5.128 * Math.sin(RAD * (93.272 + 13.22935 * d)),
+  );
+  return {
+    sun: [wrapLongitude((sra - gst) / RAD), sdec / RAD],
+    moon: [wrapLongitude((mra - gst) / RAD), mdec / RAD],
+  };
+}
+
+export function getMoonPhaseName(phase: number): string {
+  if (phase < 0.03 || phase > 0.97) return 'New moon';
+  if (phase < 0.22) return 'Waxing crescent';
+  if (phase < 0.28) return 'First quarter';
+  if (phase < 0.47) return 'Waxing gibbous';
+  if (phase < 0.53) return 'Full moon';
+  if (phase < 0.72) return 'Waning gibbous';
+  if (phase < 0.78) return 'Last quarter';
+  return 'Waning crescent';
+}
+
+export function getDayPart(sunAltDeg: number, date: Date, solarNoon: Date): string {
+  if (sunAltDeg > 6) return 'Daytime';
+  if (sunAltDeg > -0.833) return 'Golden hour';
+  if (sunAltDeg > -12) return date < solarNoon ? 'Dawn' : 'Dusk';
+  return 'Night';
+}
+
+const COMPASS_DIRS = [
+  'north',
+  'north-east',
+  'east',
+  'south-east',
+  'south',
+  'south-west',
+  'west',
+  'north-west',
+] as const;
+
+export function getCompassDirection(bearingDeg: number): string {
+  const idx = Math.round((((bearingDeg % 360) + 360) % 360) / 45) % 8;
+  return COMPASS_DIRS[idx] ?? 'north';
+}
+
+/**
+ * Illustrated sky palette stepped by solar altitude (deg):
+ * night (-18), nautical (-12), civil twilight (-6), horizon (0), golden (+6), day (+20).
+ */
+const SKY_KEYS = [-18, -12, -6, 0, 6, 20] as const;
+
+const SKY_STOPS: Record<keyof SkyPalette, readonly string[]> = {
+  s0: ['#070a1f', '#121640', '#2a2a6e', '#4a63b8', '#4f8fdc', '#3d9be0'],
+  s1: ['#10163a', '#232a66', '#6a4a9c', '#f29ab0', '#8cc6f0', '#79c3f0'],
+  s2: ['#1c2350', '#3b3a7e', '#e0809a', '#ffc078', '#ffe2b0', '#c8ecff'],
+  h3: ['#232b5c', '#3a3a78', '#6b5a9e', '#e3a98a', '#b6d98f', '#a3d88f'],
+  h2: ['#1a2149', '#2c2c63', '#54468a', '#c4846e', '#86c276', '#74c47a'],
+  h1: ['#121735', '#22224f', '#3e3470', '#8f5f5a', '#5aa75e', '#4fa65a'],
+  ho: ['#262c55', '#353766', '#7a6aa8', '#ecc3a3', '#f6e7d2', '#f7ead7'],
+  ro: ['#3a2f5c', '#4a3a6e', '#8a5a8a', '#d96a5a', '#e0705e', '#e0705e'],
+  cl: ['#3b4373', '#4b4f86', '#f4b6c2', '#ffd9c7', '#ffffff', '#ffffff'],
+};
+
+function parseHex(hex: string): [number, number, number] {
+  return [
+    parseInt(hex.slice(1, 3), 16),
+    parseInt(hex.slice(3, 5), 16),
+    parseInt(hex.slice(5, 7), 16),
+  ];
+}
+
+export function mixHex(hexA: string, hexB: string, t: number): string {
+  const a = parseHex(hexA);
+  const b = parseHex(hexB);
+  const c = (i: 0 | 1 | 2) =>
+    Math.round(a[i] + (b[i] - a[i]) * t)
+      .toString(16)
+      .padStart(2, '0');
+  return `#${c(0)}${c(1)}${c(2)}`;
+}
+
+export function getSkyPalette(sunAltDeg: number): SkyPalette {
+  const minKey = SKY_KEYS[0];
+  const maxKey = SKY_KEYS[SKY_KEYS.length - 1]!;
+  const alt = Math.max(minKey, Math.min(maxKey, sunAltDeg));
+  let idx = 0;
+  while (idx < SKY_KEYS.length - 2 && alt > SKY_KEYS[idx + 1]!) {
+    idx++;
+  }
+  const k0 = SKY_KEYS[idx]!;
+  const k1 = SKY_KEYS[idx + 1]!;
+  const t = (alt - k0) / (k1 - k0);
+
+  return {
+    s0: mixHex(SKY_STOPS.s0[idx]!, SKY_STOPS.s0[idx + 1]!, t),
+    s1: mixHex(SKY_STOPS.s1[idx]!, SKY_STOPS.s1[idx + 1]!, t),
+    s2: mixHex(SKY_STOPS.s2[idx]!, SKY_STOPS.s2[idx + 1]!, t),
+    h3: mixHex(SKY_STOPS.h3[idx]!, SKY_STOPS.h3[idx + 1]!, t),
+    h2: mixHex(SKY_STOPS.h2[idx]!, SKY_STOPS.h2[idx + 1]!, t),
+    h1: mixHex(SKY_STOPS.h1[idx]!, SKY_STOPS.h1[idx + 1]!, t),
+    ho: mixHex(SKY_STOPS.ho[idx]!, SKY_STOPS.ho[idx + 1]!, t),
+    ro: mixHex(SKY_STOPS.ro[idx]!, SKY_STOPS.ro[idx + 1]!, t),
+    cl: mixHex(SKY_STOPS.cl[idx]!, SKY_STOPS.cl[idx + 1]!, t),
+  };
+}
+
+/**
+ * Projects a celestial body's azimuth/altitude onto the 2D illustrated sky viewport.
+ * Faces south in the northern hemisphere and north in the southern hemisphere.
+ */
+export function projectBodyToScene(
+  cfg: SceneGeometry,
+  azDeg: number,
+  altDeg: number,
+  lat: number,
+): [number, number] {
+  const bearing = (azDeg + 540) % 360;
+  const rel = lat >= 0 ? bearing - 180 : ((bearing + 180) % 360) - 180;
+  const x = cfg.w / 2 + Math.max(-1.18, Math.min(1.18, rel / 90)) * cfg.w * 0.4;
+  const y = cfg.hz - (Math.max(-25, Math.min(80, altDeg)) / 80) * (cfg.hz - cfg.top);
+  return [x, y];
+}
+
+/**
+ * SVG path for the lit lunar disc with bright limb oriented along +x.
+ */
+export function buildMoonLitPath(radius: number, fraction: number): string {
+  const rx = (radius * Math.abs(2 * fraction - 1)).toFixed(2);
+  const sweep = fraction < 0.5 ? 0 : 1;
+  return `M0 ${-radius}A${radius} ${radius} 0 0 1 0 ${radius}A${rx} ${radius} 0 0 ${sweep} 0 ${-radius}Z`;
+}

@@ -1,0 +1,194 @@
+export type BuiltInThemeMode = 'system' | 'light' | 'dark' | 'dynamic';
+export type ThemeMode = BuiltInThemeMode | 'auto';
+export type ResolvedTheme = 'light' | 'dark';
+export type SkyClockVariant = 'default' | 'glass';
+export type SkyClockAlign = 'auto' | 'left' | 'right';
+export type ClockFormat = '12' | '24';
+export type SkyClockTab = 'sky' | 'world';
+export type SunPhase = 'day' | 'tw' | 'night' | 'na';
+
+export type IconName =
+  | 'sun'
+  | 'moon'
+  | 'sunrise'
+  | 'sunset'
+  | 'monitor'
+  | 'globe'
+  | 'clock'
+  | 'pin'
+  | 'locate'
+  | 'search'
+  | 'eye'
+  | 'eye-off'
+  | 'x'
+  | 'refresh'
+  | 'branch';
+
+export interface SkyLocation {
+  name: string;
+  lat: number;
+  lng: number;
+  src: 'device' | 'tz' | 'approx' | 'custom';
+}
+
+export interface CityEntry {
+  id: string;
+  name: string;
+  country: string;
+  tz: string;
+  lat: number | null;
+  lng: number | null;
+  pin?: boolean;
+}
+
+export interface FollowModeOption {
+  /** Card title shown in the theme radio group (e.g. "Workspace", "Branch", "App"). */
+  label: string;
+  /** Short subtitle under the label (default: "App default"). */
+  hint?: string;
+  /** Built-in icon name (default: "branch"). */
+  icon?: IconName;
+  /** Resolves the external light/dark theme on demand. */
+  resolve: () => ResolvedTheme;
+  /** Optional custom explanatory HTML/text shown below the theme cards when active. */
+  note?: () => string;
+}
+
+export interface SunTimesResult {
+  sunrise: Date;
+  sunset: Date;
+  solarNoon: Date;
+  nadir: Date;
+  dawn: Date;
+  dusk: Date;
+  nauticalDawn: Date;
+  nauticalDusk: Date;
+  nightEnd: Date;
+  night: Date;
+  goldenHourEnd: Date;
+  goldenHour: Date;
+}
+
+export interface SkySnapshot {
+  date: Date;
+  loc: SkyLocation;
+  sunAlt: number;
+  sunAz: number;
+  moonAlt: number;
+  moonAz: number;
+  frac: number;
+  phase: number;
+  times: SunTimesResult;
+}
+
+export interface ThemeChangeDetail {
+  mode: ThemeMode;
+  resolved: ResolvedTheme;
+}
+
+export interface SkyClockOptions {
+  /**
+   * Prefix for localStorage keys (default: `'skyclock'`).
+   * Set to `null` to disable browser persistence completely.
+   */
+  storagePrefix?: string | null;
+  /**
+   * Override just the theme localStorage key (useful when migrating an existing app).
+   */
+  storageKey?: string;
+  /**
+   * Initial theme mode when no preference is stored.
+   * Defaults to `'auto'` when `follow` is configured, otherwise `'system'`.
+   */
+  defaultMode?: ThemeMode;
+  /**
+   * Automatically apply the resolved theme attribute/class to `themeTarget` (default: `true`).
+   */
+  manageDocument?: boolean;
+  /**
+   * Element receiving theme attributes/classes (default: `document.documentElement`).
+   */
+  themeTarget?: HTMLElement;
+  /**
+   * Dataset attribute key set on `themeTarget` (default: `'theme'`, setting `data-theme="light|dark"`).
+   * Set to `null` to disable dataset attributes.
+   */
+  themeAttribute?: string | null;
+  /**
+   * CSS class toggled on `themeTarget` when resolved theme is `'dark'` (default: `'dark'`).
+   * Set to `null` to disable class toggling.
+   */
+  darkClass?: string | null;
+  /**
+   * Visual preset: `'default'` adapts to light/dark tokens; `'glass'` renders a dark translucent glass theme.
+   */
+  variant?: SkyClockVariant;
+  /**
+   * Horizontal alignment of popover & hover card relative to the button (default: `'auto'`).
+   */
+  align?: SkyClockAlign;
+  /**
+   * Enable the optional "Use my location" browser Geolocation button (default: `true`).
+   */
+  allowGeolocation?: boolean;
+  /**
+   * Enable the World Clock tab & hover world clocks list (default: `true`).
+   */
+  worldClock?: boolean;
+  /**
+   * Enable the Natural Earth day/night SVG map inside the World Clock tab (default: `true`).
+   */
+  worldMap?: boolean;
+  /**
+   * Default 12h or 24h clock format when none is stored (default: `'12'`).
+   */
+  defaultClockFormat?: ClockFormat;
+  /**
+   * Default cities shown in the World Clock tab on first visit (city IDs or full `CityEntry` objects).
+   */
+  defaultCities?: Array<string | CityEntry>;
+  /**
+   * Extra custom cities merged into the searchable city catalog.
+   */
+  extraCities?: CityEntry[];
+  /**
+   * Optional custom location override instead of timezone/geolocation inference.
+   */
+  location?: { name: string; lat: number; lng: number } | null;
+  /**
+   * Optional extra first theme card that follows an external/server setting (e.g. "Branch" or "Workspace").
+   */
+  follow?: FollowModeOption | null;
+  /**
+   * Element where the fixed popover and hover tooltip are mounted (default: `document.body`).
+   */
+  portalTarget?: HTMLElement;
+  /**
+   * Callback fired whenever the selected mode or resolved light/dark theme changes.
+   */
+  onThemeChange?: (detail: ThemeChangeDetail) => void;
+  /**
+   * Optional callback for status notifications (e.g. sunrise/sunset theme switch).
+   * If omitted, SkyClock displays a subtle built-in status toast.
+   */
+  onNotice?: (message: string) => void;
+}
+
+export interface SkyClockController {
+  getMode(): ThemeMode;
+  getResolvedTheme(): ResolvedTheme;
+  setMode(mode: ThemeMode, options?: { animate?: boolean }): void;
+  open(tab?: SkyClockTab): void;
+  close(): void;
+  refresh(): void;
+  destroy(): void;
+}
+
+export interface ApplyStoredThemeOptions {
+  storagePrefix?: string | null;
+  storageKey?: string;
+  defaultMode?: BuiltInThemeMode;
+  themeTarget?: HTMLElement;
+  themeAttribute?: string | null;
+  darkClass?: string | null;
+}
