@@ -39,8 +39,11 @@
   "sideEffects": [
     "**/*.css",
     "./dist/element.js",
+    "./dist/locales.js",
+    "./dist/locales/*.js",
     "./dist/chunks/*",
-    "./src/element.ts"
+    "./src/element.ts",
+    "./src/i18n/locales/*.ts"
   ],
   "main": "./dist/skyclock.js",
   "module": "./dist/skyclock.js",
@@ -53,6 +56,14 @@
     "./element": {
       "types": "./dist/element.d.ts",
       "import": "./dist/element.js"
+    },
+    "./locales": {
+      "types": "./dist/i18n/locales/index.d.ts",
+      "import": "./dist/locales.js"
+    },
+    "./locales/*": {
+      "types": "./dist/i18n/locales/*.d.ts",
+      "import": "./dist/locales/*.js"
     },
     "./style.css": "./dist/skyclock.css"
   },

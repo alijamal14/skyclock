@@ -4,7 +4,9 @@ import type {
   ResolvedTheme,
   SkyClockAlign,
   SkyClockController,
+  SkyClockDirection,
   SkyClockGlassTint,
+  SkyClockLocaleCode,
   SkyClockOptions,
   SkyClockTab,
   SkyClockVariant,
@@ -35,6 +37,8 @@ function parseBoolAttr(el: HTMLElement, name: string, fallback: boolean): boolea
  * - `allow-geolocation="true | false"`
  * - `world-clock="true | false"`
  * - `world-map="true | false"`
+ * - `locale="en | ur | ar | es | fr | de | pt | zh | ja | hi | tr | bn"`
+ * - `dir="ltr | rtl | auto"`
  * - `default-cities="london-europe-london,new-york-america-new-york,tokyo-asia-tokyo"`
  */
 export class SkyClockElement extends HTMLElement {
@@ -51,6 +55,8 @@ export class SkyClockElement extends HTMLElement {
     'allow-geolocation',
     'world-clock',
     'world-map',
+    'locale',
+    'dir',
     'default-cities',
   ];
 
@@ -119,6 +125,8 @@ export class SkyClockElement extends HTMLElement {
     const defaultMode = (this.getAttribute('mode') as ThemeMode | null) ?? undefined;
     const defaultClockFormat = (this.getAttribute('clock-format') as ClockFormat | null) ?? undefined;
     const storageKey = this.getAttribute('storage-key') ?? undefined;
+    const locale = (this.getAttribute('locale') as SkyClockLocaleCode | null) ?? undefined;
+    const dir = (this.getAttribute('dir') as SkyClockDirection | null) ?? undefined;
     const rawCities = this.getAttribute('default-cities');
     const defaultCities = rawCities
       ? rawCities
@@ -136,6 +144,8 @@ export class SkyClockElement extends HTMLElement {
       align,
       defaultMode,
       defaultClockFormat,
+      locale,
+      dir,
       defaultCities,
       manageDocument: parseBoolAttr(this, 'manage-document', true),
       allowGeolocation: parseBoolAttr(this, 'allow-geolocation', true),

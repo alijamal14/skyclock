@@ -2,7 +2,10 @@ import {
   buildMoonLitPath,
   clamp01,
   getCompassDirection,
+  getCompassKey,
+  getMoonPhaseKey,
   getMoonPhaseName,
+  getPolarDayState,
   getSkyPalette,
   getSunAltitudeDeg,
   mixHex,
@@ -10,12 +13,12 @@ import {
   type SceneGeometry,
 } from './astronomy';
 import { isoDay } from './cities';
-import type { SkySnapshot } from './types';
+import type { SkyClockMessages, SkySnapshot } from './types';
 import SunCalc from 'suncalc';
 
 export const SKY_SCENE_CFG: Record<'big' | 'mini', SceneGeometry> = {
-  big: { w: 400, h: 200, hz: 132, top: 26, sr: 15, mr: 11 },
-  mini: { w: 64, h: 36, hz: 25, top: 6, sr: 4.4, mr: 3.6 },
+  big: { w: 400, h: 200, hz: 112, top: 36, sr: 15, mr: 11 },
+  mini: { w: 64, h: 36, hz: 23, top: 7, sr: 4.4, mr: 3.6 },
 };
 
 const CLOUD_PATH =
@@ -44,7 +47,7 @@ export function buildSkySceneSvg(mini: boolean, uid: string): string {
 
   const arc = mini
     ? ''
-    : '<path class="sc-sarc" fill="none" stroke-width="1.4" stroke-dasharray="2 5" stroke-linecap="round"/>';
+    : '<path class="sc-sarc" fill="none" stroke-width="1.65" stroke-dasharray="2.5 5" stroke-linecap="round"/>';
 
   const rays = mini
     ? ''
@@ -79,9 +82,9 @@ export function buildSkySceneSvg(mini: boolean, uid: string): string {
   ];
 
   const hills = mini
-    ? '<path class="sc-h2" d="M0 27C12 22 22 23 32 26S52 21 64 24V36H0Z"/><path class="sc-h1" d="M0 31C16 27 30 29 40 30S56 27 64 29V36H0Z"/>'
-    : `<path class="sc-h3" d="M0 124C50 104 105 108 150 118S250 98 310 110 375 118 400 112V200H0Z"/>
-      <path class="sc-h2" d="M0 146C55 128 120 132 175 142S275 124 335 136 392 140 400 138V200H0Z"/>
+    ? '<path class="sc-h2" d="M0 25C12 21 22 22 32 24S52 21 64 23V36H0Z"/><path class="sc-h1" d="M0 29C16 26 30 28 40 29S56 26 64 28V36H0Z"/>'
+    : `<path class="sc-h3" d="M0 124C52 110 105 113 152 120S252 108 310 115 372 118 400 114V200H0Z"/>
+      <path class="sc-h2" d="M0 144C55 128 120 132 175 142S275 125 335 136 392 140 400 138V200H0Z"/>
       <g class="sc-town">${houses
         .map(
           ([x, y, w, h, wins]) =>
@@ -93,14 +96,14 @@ export function buildSkySceneSvg(mini: boolean, uid: string): string {
               .join('')}`,
         )
         .join('')}</g>
-      <path class="sc-h1" d="M0 168C70 150 145 158 215 164S330 150 400 158V200H0Z"/>
+      <path class="sc-h1" d="M0 166C70 149 145 157 215 163S330 149 400 157V200H0Z"/>
       <g class="sc-trees"><rect class="sc-tk" x="58" y="146" width="3" height="12" rx="1"/><circle class="sc-tc" cx="59.5" cy="142" r="9"/><rect class="sc-tk" x="82" y="152" width="2.6" height="9" rx="1"/><circle class="sc-tc" cx="83.3" cy="148.5" r="6.5"/><rect class="sc-tk" x="372" y="146" width="2.6" height="10" rx="1"/><circle class="sc-tc" cx="373.3" cy="142.5" r="7"/></g>`;
 
   const clouds = mini
-    ? cloud(7, 0.34, 46, -12, -14, 70)
-    : cloud(30, 1.1, 80, -12, -60, 440) +
-      cloud(56, 0.8, 115, -70, -60, 440) +
-      cloud(18, 0.62, 150, -110, -60, 440);
+    ? cloud(8, 0.34, 46, -12, -14, 70)
+    : cloud(54, 1.0, 88, -12, -60, 440) +
+      cloud(68, 0.78, 122, -74, -60, 440) +
+      cloud(44, 0.56, 158, -110, -60, 440);
 
   return `<svg class="sc-sky-svg" data-mini="${mini ? 1 : 0}" viewBox="0 0 ${c.w} ${c.h}" preserveAspectRatio="xMidYMid slice" ${
     mini ? 'aria-hidden="true" focusable="false"' : 'role="img" aria-label="Live astronomical sky"'
@@ -132,9 +135,35 @@ export function buildSkySceneSvg(mini: boolean, uid: string): string {
 
 export function buildSolarArcPath(cfg: SceneGeometry, snapshot: SkySnapshot): string {
   const { sunrise, sunset } = snapshot.times;
-  if (Number.isNaN(sunrise.getTime()) || Number.isNaN(sunset.getTime())) return '';
   const pts: Array<[number, number]> = [];
-  for (let t = sunrise.getTime(); t <= sunset.getTime() + 1; t += 15 * 6e4) {
+  if (Number.isNaN(sunrise.getTime()) || Number.isNaN(sunset.getTime())) {
+    const polar = getPolarDayState(snapshot.date, snapshot.loc, snapshot.times);
+    if (polar === 'midnight-sun') {
+      const start = new Date(snapshot.date);
+      start.setHours(0, 0, 0, 0);
+      for (let m = 0; m <= 1440; m += 30) {
+        const pos = SunCalc.getPosition(
+          new Date(start.getTime() + m * 6e4),
+          snapshot.loc.lat,
+          snapshot.loc.lng,
+        );
+        pts.push(
+          projectBodyToScene(
+            cfg,
+            (pos.azimuth * 180) / Math.PI,
+            (pos.altitude * 180) / Math.PI,
+            snapshot.loc.lat,
+          ),
+        );
+      }
+      return pts.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)}`).join('');
+    }
+    return '';
+  }
+
+  const startMs = sunrise.getTime();
+  const endMs = sunset.getTime();
+  for (let t = startMs; t < endMs; t += 15 * 6e4) {
     const pos = SunCalc.getPosition(new Date(t), snapshot.loc.lat, snapshot.loc.lng);
     pts.push(
       projectBodyToScene(
@@ -145,10 +174,48 @@ export function buildSolarArcPath(cfg: SceneGeometry, snapshot: SkySnapshot): st
       ),
     );
   }
+  const endPos = SunCalc.getPosition(sunset, snapshot.loc.lat, snapshot.loc.lng);
+  pts.push(
+    projectBodyToScene(
+      cfg,
+      (endPos.azimuth * 180) / Math.PI,
+      (endPos.altitude * 180) / Math.PI,
+      snapshot.loc.lat,
+    ),
+  );
   return pts.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)}`).join('');
 }
 
-export function describeSkySnapshot(s: SkySnapshot): string {
+function fillTemplate(template: string, vars: Record<string, string | number>): string {
+  return template.replace(/\{(\w+)\}/g, (_, k: string) =>
+    vars[k] !== undefined ? String(vars[k]) : `{${k}}`,
+  );
+}
+
+export function describeSkySnapshot(s: SkySnapshot, messages?: SkyClockMessages): string {
+  if (messages) {
+    const sunDesc =
+      s.sunAlt > 0
+        ? fillTemplate(messages.ariaSkySunAbove, {
+            alt: Math.round(s.sunAlt),
+            dir: messages.compass[getCompassKey(s.sunAz + 180)],
+          })
+        : messages.ariaSkySunBelow;
+    const moonDesc =
+      s.moonAlt > 0
+        ? fillTemplate(messages.ariaSkyMoonAbove, {
+            alt: Math.round(s.moonAlt),
+            dir: messages.compass[getCompassKey(s.moonAz + 180)],
+          })
+        : messages.ariaSkyMoonBelow;
+    const phase = messages.moonPhases[getMoonPhaseKey(s.phase)].toLowerCase();
+    return fillTemplate(messages.ariaSkyScene, {
+      sun: sunDesc,
+      moon: moonDesc,
+      phase,
+      lit: Math.round(s.frac * 100),
+    });
+  }
   const up = (name: string, alt: number, az: number) =>
     alt > 0
       ? `${name} ${Math.round(alt)}° above the horizon in the ${getCompassDirection(az + 180)}`
@@ -156,7 +223,11 @@ export function describeSkySnapshot(s: SkySnapshot): string {
   return `${up('Sun', s.sunAlt, s.sunAz)}; ${up('moon', s.moonAlt, s.moonAz)}, ${getMoonPhaseName(s.phase).toLowerCase()}, ${Math.round(s.frac * 100)}% lit`;
 }
 
-export function paintSkySceneSvg(svg: SVGSVGElement | null, s: SkySnapshot): void {
+export function paintSkySceneSvg(
+  svg: SVGSVGElement | null,
+  s: SkySnapshot,
+  messages?: SkyClockMessages,
+): void {
   if (!svg) return;
   const isMini = svg.dataset.mini === '1';
   const cfg = SKY_SCENE_CFG[isMini ? 'mini' : 'big'];
@@ -187,8 +258,16 @@ export function paintSkySceneSvg(svg: SVGSVGElement | null, s: SkySnapshot): voi
 
   const [sx, sy] = projectBodyToScene(cfg, s.sunAz, s.sunAlt, s.loc.lat);
   const [mx, my] = projectBodyToScene(cfg, s.moonAz, s.moonAlt, s.loc.lat);
-  q('.sc-sun')?.setAttribute('transform', `translate(${sx.toFixed(1)} ${sy.toFixed(1)})`);
-  q('.sc-moon')?.setAttribute('transform', `translate(${mx.toFixed(1)} ${my.toFixed(1)})`);
+  const sunEl = q('.sc-sun') as SVGElement | null;
+  const moonEl = q('.sc-moon') as SVGElement | null;
+  if (sunEl) {
+    sunEl.setAttribute('transform', `translate(${sx.toFixed(1)} ${sy.toFixed(1)})`);
+    sunEl.style.opacity = clamp01((s.sunAlt + 3) / 3).toFixed(2);
+  }
+  if (moonEl) {
+    moonEl.setAttribute('transform', `translate(${mx.toFixed(1)} ${my.toFixed(1)})`);
+    moonEl.style.opacity = clamp01((s.moonAlt + 2) / 3).toFixed(2);
+  }
 
   const rot = ((Math.atan2(sy - my, sx - mx) * 180) / Math.PI).toFixed(1);
   const lit = buildMoonLitPath(cfg.mr, s.frac);
@@ -205,7 +284,7 @@ export function paintSkySceneSvg(svg: SVGSVGElement | null, s: SkySnapshot): voi
     mdark.setAttribute('fill', mixHex('#dfe6f5', '#262b55', night));
     mdark.setAttribute('fill-opacity', (0.22 + 0.68 * night).toFixed(2));
   }
-  q('.sc-mlit')?.setAttribute('fill-opacity', (0.72 + 0.28 * night).toFixed(2));
+  q('.sc-mlit')?.setAttribute('fill-opacity', (0.86 + 0.14 * night).toFixed(2));
   q('.sc-mglow')?.setAttribute('opacity', (s.frac * night).toFixed(2));
 
   const arc = q('.sc-sarc') as SVGPathElement | null;
@@ -215,11 +294,11 @@ export function paintSkySceneSvg(svg: SVGSVGElement | null, s: SkySnapshot): voi
       arc.dataset.day = dayKey;
       arc.setAttribute('d', buildSolarArcPath(cfg, s));
     }
-    arc.setAttribute('stroke', `rgba(255,255,255,${(0.6 - 0.42 * night).toFixed(2)})`);
+    arc.setAttribute('stroke', `rgba(255,255,255,${(s.sunAlt > 0 ? 0.88 : 0.24).toFixed(2)})`);
   }
 
   if (!isMini) {
-    svg.setAttribute('aria-label', describeSkySnapshot(s));
+    svg.setAttribute('aria-label', describeSkySnapshot(s, messages));
   }
 }
 

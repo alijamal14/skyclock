@@ -7,6 +7,8 @@ import {
   type SkyClockAlign,
   type SkyClockElement,
   type SkyClockGlassTint,
+  type SkyClockLocaleCode,
+  type SkyClockOptions,
   type SkyClockVariant,
 } from '../src/index';
 
@@ -80,7 +82,18 @@ cardSwatches.forEach((btn) => {
 /* ---- Interactive Playground ---- */
 type AccentKey = 'blue' | 'emerald' | 'violet' | 'amber' | 'rose';
 type BackdropKey = 'auto' | 'aurora' | 'sunset' | 'mesh' | 'daylight';
+type LocationKey = 'local' | 'karachi' | 'singapore' | 'sydney' | 'tromso';
 type CodeFormat = 'html' | 'js';
+
+const LOCATION_PRESETS: Record<
+  Exclude<LocationKey, 'local'>,
+  { name: string; lat: number; lng: number }
+> = {
+  karachi: { name: 'Karachi', lat: 24.86, lng: 67.01 },
+  singapore: { name: 'Singapore', lat: 1.35, lng: 103.82 },
+  sydney: { name: 'Sydney', lat: -33.87, lng: 151.21 },
+  tromso: { name: 'Tromso', lat: 69.65, lng: 18.96 },
+};
 
 interface PlaygroundState {
   variant: SkyClockVariant;
@@ -89,6 +102,8 @@ interface PlaygroundState {
   backdrop: BackdropKey;
   clockFormat: ClockFormat;
   align: SkyClockAlign;
+  locale: SkyClockLocaleCode;
+  locationKey: LocationKey;
   worldClock: boolean;
   worldMap: boolean;
   follow: boolean;
@@ -103,6 +118,8 @@ const DEFAULT_PG_STATE: PlaygroundState = {
   backdrop: 'auto',
   clockFormat: '12',
   align: 'auto',
+  locale: 'en',
+  locationKey: 'local',
   worldClock: true,
   worldMap: true,
   follow: false,
@@ -118,6 +135,7 @@ const pgGlassGroup = document.getElementById('pg-glass-tints-group');
 const pgAccentGroup = document.getElementById('pg-default-accents-group');
 const pgTintLabel = document.getElementById('pg-tint-label');
 const pgAccentLabel = document.getElementById('pg-accent-label');
+const pgLocaleSelect = document.getElementById('pg-locale') as HTMLSelectElement | null;
 const pgCodeOut = document.getElementById('pg-code-out');
 const pgCopyBtn = document.getElementById('pg-copy');
 const pgCopyStatus = document.getElementById('pg-copy-status');
@@ -143,6 +161,8 @@ function setPressedGroup(selector: string, attr: string, value: string): void {
 
 function buildSnippet(): string {
   const accentClass = state.variant === 'default' && state.accent !== 'blue' ? `demo-accent-${state.accent}` : null;
+  const locPreset = state.locationKey !== 'local' ? LOCATION_PRESETS[state.locationKey] : null;
+  const nonEnLocale = state.locale !== 'en';
 
   if (state.codeFormat === 'html') {
     const attrs: string[] = [];
@@ -151,6 +171,7 @@ function buildSnippet(): string {
       if (state.tint !== 'auto') attrs.push(`tint="${state.tint}"`);
     }
     if (accentClass) attrs.push(`surface-class="${accentClass}"`);
+    if (nonEnLocale) attrs.push(`locale="${state.locale}"`);
     if (state.clockFormat !== '12') attrs.push(`clock-format="${state.clockFormat}"`);
     if (state.align !== 'auto') attrs.push(`align="${state.align}"`);
     if (!state.worldClock) {
@@ -161,9 +182,25 @@ function buildSnippet(): string {
     if (!state.allowGeolocation) attrs.push('allow-geolocation="false"');
 
     const attrStr = attrs.length ? ` ${attrs.join(' ')}` : '';
-    let snippet = `<sky-clock${attrStr}></sky-clock>`;
-    if (state.follow) {
-      snippet += `\n\n<script type="module">\n  document.querySelector('sky-clock').options = {\n    follow: {\n      label: 'Workspace',\n      resolve: () => (document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light'),\n    },\n  };\n</script>`;
+    let snippet = nonEnLocale
+      ? `<!-- Import the locale pack once in your app entry -->\n<script type="module">\n  import 'skyclock/locales/${state.locale}';\n  import 'skyclock/element';\n</script>\n\n<sky-clock${attrStr}></sky-clock>`
+      : `<sky-clock${attrStr}></sky-clock>`;
+    if (state.follow || locPreset) {
+      const optLines: string[] = [];
+      if (locPreset) {
+        optLines.push(
+          `    location: { name: '${locPreset.name}', lat: ${locPreset.lat}, lng: ${locPreset.lng} },`,
+        );
+      }
+      if (state.follow) {
+        optLines.push(
+          '    follow: {',
+          "      label: 'Workspace',",
+          "      resolve: () => (document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light'),",
+          '    },',
+        );
+      }
+      snippet += `\n\n<script type="module">\n  document.querySelector('sky-clock').options = {\n${optLines.join('\n')}\n  };\n</script>`;
     }
     if (accentClass) {
       const t = ACCENT_TOKENS[state.accent as Exclude<AccentKey, 'blue'>];
@@ -178,6 +215,10 @@ function buildSnippet(): string {
     if (state.tint !== 'auto') lines.push(`  tint: '${state.tint}',`);
   }
   if (accentClass) lines.push(`  className: '${accentClass}',`);
+  if (nonEnLocale) lines.push(`  locale: '${state.locale}',`);
+  if (locPreset) {
+    lines.push(`  location: { name: '${locPreset.name}', lat: ${locPreset.lat}, lng: ${locPreset.lng} },`);
+  }
   if (state.clockFormat !== '12') lines.push(`  defaultClockFormat: '${state.clockFormat}',`);
   if (state.align !== 'auto') lines.push(`  align: '${state.align}',`);
   if (!state.worldClock) {
@@ -196,7 +237,8 @@ function buildSnippet(): string {
       '  },',
     );
   }
-  return `import { mountSkyClock } from 'skyclock';\nimport 'skyclock/style.css';\n\nmountSkyClock('#header-clock', {\n${lines.join('\n')}\n});`;
+  const localeImport = nonEnLocale ? `import 'skyclock/locales/${state.locale}';\n` : '';
+  return `import { mountSkyClock } from 'skyclock';\n${localeImport}import 'skyclock/style.css';\n\nmountSkyClock('#header-clock', {\n${lines.join('\n')}\n});`;
 }
 
 function syncPlaygroundUI(remountClock = true): void {
@@ -206,7 +248,9 @@ function syncPlaygroundUI(remountClock = true): void {
   setPressedGroup('[data-pg-backdrop]', 'pgBackdrop', state.backdrop);
   setPressedGroup('[data-pg-fmt]', 'pgFmt', state.clockFormat);
   setPressedGroup('[data-pg-align]', 'pgAlign', state.align);
+  setPressedGroup('[data-pg-loc]', 'pgLoc', state.locationKey);
   setPressedGroup('[data-pg-code]', 'pgCode', state.codeFormat);
+  if (pgLocaleSelect) pgLocaleSelect.value = state.locale;
 
   if (pgGlassGroup) pgGlassGroup.hidden = state.variant !== 'glass';
   if (pgAccentGroup) pgAccentGroup.hidden = state.variant !== 'default';
@@ -246,21 +290,24 @@ function syncPlaygroundUI(remountClock = true): void {
     }
     pgClock.setAttribute('clock-format', state.clockFormat);
     pgClock.setAttribute('align', state.align);
+    pgClock.setAttribute('locale', state.locale);
     pgClock.setAttribute('world-clock', String(state.worldClock));
     pgClock.setAttribute('world-map', String(state.worldMap));
     pgClock.setAttribute('allow-geolocation', String(state.allowGeolocation));
-    pgClock.options = state.follow
-      ? {
-          follow: {
-            label: 'Workspace',
-            hint: 'Org default',
-            icon: 'branch',
-            resolve: () => (document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light'),
-            note: () =>
-              '<b>Workspace:</b> follows the organization default theme while allowing per-user overrides.',
-          },
-        }
-      : {};
+    const locPreset = state.locationKey !== 'local' ? LOCATION_PRESETS[state.locationKey] : null;
+    const nextOptions: Partial<SkyClockOptions> = {};
+    if (locPreset) nextOptions.location = locPreset;
+    if (state.follow) {
+      nextOptions.follow = {
+        label: 'Workspace',
+        hint: 'Org default',
+        icon: 'branch',
+        resolve: () => (document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light'),
+        note: () =>
+          '<b>Workspace:</b> follows the organization default theme while allowing per-user overrides.',
+      };
+    }
+    pgClock.options = nextOptions;
     if (state.variant === 'glass' && (state.tint === 'auto' || state.tint === 'clear')) {
       const mode = document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
       pgClock.setMode(mode);
@@ -315,6 +362,39 @@ document.querySelectorAll<HTMLButtonElement>('[data-pg-code]').forEach((btn) => 
     state.codeFormat = btn.dataset.pgCode as CodeFormat;
     syncPlaygroundUI(false);
   });
+});
+
+document.querySelectorAll<HTMLButtonElement>('[data-pg-loc]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    state.locationKey = btn.dataset.pgLoc as LocationKey;
+    syncPlaygroundUI(true);
+  });
+});
+
+const LOCALE_LOADERS: Record<Exclude<SkyClockLocaleCode, 'en'>, () => Promise<unknown>> = {
+  ur: () => import('../src/i18n/locales/ur'),
+  ar: () => import('../src/i18n/locales/ar'),
+  es: () => import('../src/i18n/locales/es'),
+  fr: () => import('../src/i18n/locales/fr'),
+  de: () => import('../src/i18n/locales/de'),
+  pt: () => import('../src/i18n/locales/pt'),
+  zh: () => import('../src/i18n/locales/zh'),
+  ja: () => import('../src/i18n/locales/ja'),
+  hi: () => import('../src/i18n/locales/hi'),
+  tr: () => import('../src/i18n/locales/tr'),
+  bn: () => import('../src/i18n/locales/bn'),
+};
+
+async function setPlaygroundLocale(code: SkyClockLocaleCode): Promise<void> {
+  state.locale = code;
+  if (code !== 'en') {
+    await LOCALE_LOADERS[code]();
+  }
+  syncPlaygroundUI(true);
+}
+
+pgLocaleSelect?.addEventListener('change', () => {
+  void setPlaygroundLocale(pgLocaleSelect.value as SkyClockLocaleCode);
 });
 
 pgWorldClockInput?.addEventListener('change', () => {

@@ -1,4 +1,5 @@
-import type { CityEntry, SkyLocation } from './types';
+import { fmtMsg, formatCompactDuration } from './i18n';
+import type { CityEntry, SkyClockMessages, SkyLocation } from './types';
 
 export const pad2 = (value: number): string => String(value).padStart(2, '0');
 
@@ -10,11 +11,12 @@ const FORMATTER_CACHE = new Map<string, Intl.DateTimeFormat>();
 function getFormatter(
   tz: string | undefined,
   options: Intl.DateTimeFormatOptions,
+  locale = 'en-GB',
 ): Intl.DateTimeFormat {
-  const key = `${tz || '~'}|${JSON.stringify(options)}`;
+  const key = `${locale}|${tz || '~'}|${JSON.stringify(options)}`;
   let fmt = FORMATTER_CACHE.get(key);
   if (!fmt) {
-    fmt = new Intl.DateTimeFormat('en-GB', tz ? { ...options, timeZone: tz } : options);
+    fmt = new Intl.DateTimeFormat(locale, tz ? { ...options, timeZone: tz } : options);
     FORMATTER_CACHE.set(key, fmt);
   }
   return fmt;
@@ -88,7 +90,11 @@ export function getZoneOffsetMinutes(date: Date, tz?: string): number {
   );
 }
 
-export function getRelativeZone(date: Date, tz?: string): { day: string; off: string } {
+export function getRelativeZone(
+  date: Date,
+  tz?: string,
+  messages?: SkyClockMessages,
+): { day: string; off: string } {
   const diff = getZoneOffsetMinutes(date, tz) - getZoneOffsetMinutes(date);
   const abs = Math.abs(diff);
   const z = getZoneParts(date, tz);
@@ -97,13 +103,25 @@ export function getRelativeZone(date: Date, tz?: string): { day: string; off: st
     (Date.UTC(z.y, z.mo - 1, z.d) - Date.UTC(local.y, local.mo - 1, local.d)) / 864e5,
   );
   const day =
-    dd === 0 ? 'Today' : dd === 1 ? 'Tomorrow' : dd === -1 ? 'Yesterday' : `${dd > 0 ? '+' : ''}${dd} d`;
+    dd === 0
+      ? messages?.today ?? 'Today'
+      : dd === 1
+        ? messages?.tomorrow ?? 'Tomorrow'
+        : dd === -1
+          ? messages?.yesterday ?? 'Yesterday'
+          : messages
+            ? fmtMsg(messages.daysOffset, { sign: dd > 0 ? '+' : '-', n: Math.abs(dd) })
+            : `${dd > 0 ? '+' : ''}${dd} d`;
   const hrs = Math.floor(abs / 60);
   const mins = abs % 60;
   const off =
     diff === 0
-      ? 'same time'
-      : `${diff > 0 ? '+' : '−'}${[hrs ? `${hrs} h` : '', mins ? `${mins} m` : ''].filter(Boolean).join(' ')}`;
+      ? messages?.sameTime ?? 'same time'
+      : `${diff > 0 ? '+' : '−'}${
+          messages
+            ? formatCompactDuration(abs, messages)
+            : [hrs ? `${hrs} h` : '', mins ? `${mins} m` : ''].filter(Boolean).join(' ')
+        }`;
   return { day, off };
 }
 
@@ -291,6 +309,7 @@ export function inferLocationFromTimeZone(tz: string): SkyLocation {
 export function getTimeZoneInfo(
   date: Date = new Date(),
   tz: string = getLocalTimeZone(),
+  locale?: string,
 ): { abbr: string; long: string; utc: string; zone: string } {
   const off = -date.getTimezoneOffset();
   const sign = off >= 0 ? '+' : '−';
@@ -299,7 +318,7 @@ export function getTimeZoneInfo(
   const part = (style: 'short' | 'long'): string => {
     try {
       return (
-        getFormatter(undefined, { timeZoneName: style })
+        getFormatter(undefined, { timeZoneName: style }, locale || 'en-GB')
           .formatToParts(date)
           .find((p) => p.type === 'timeZoneName')?.value || ''
       );

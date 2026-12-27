@@ -4,8 +4,9 @@ import type { GeometryCollection, Topology } from 'topojson-specification';
 import countries110m from 'world-atlas/countries-110m.json';
 import { buildMoonLitPath, getMoonIllumination, getSubSolarAndLunarPoints, wrapLongitude } from './astronomy';
 import { formatClockParts, getZoneParts, pad2 } from './cities';
+import { fmtMsg } from './i18n';
 import { escHtml, iconSvg } from './icons';
-import type { CityEntry } from './types';
+import type { CityEntry, SkyClockMessages } from './types';
 
 interface WorldMapCache {
   proj: GeoProjection;
@@ -48,7 +49,11 @@ export function getWorldMapHeight(): number {
   return getWorldMapCache().height;
 }
 
-export function buildWorldMapSvg(uid: string, catalog: readonly CityEntry[]): string {
+export function buildWorldMapSvg(
+  uid: string,
+  catalog: readonly CityEntry[],
+  messages?: SkyClockMessages,
+): string {
   const m = getWorldMapCache();
   const lights = catalog
     .filter((c): c is CityEntry & { lat: number; lng: number } => c.lat != null && c.lng != null)
@@ -58,7 +63,7 @@ export function buildWorldMapSvg(uid: string, catalog: readonly CityEntry[]): st
     })
     .join('');
 
-  return `<svg class="sc-wm-svg" viewBox="0 0 400 ${m.height}" role="img" aria-label="Day and night world map">
+  return `<svg class="sc-wm-svg" viewBox="0 0 400 ${m.height}" role="img" aria-label="${escHtml(messages?.ariaWorldMap ?? 'Day and night world map')}">
     <defs>
       <radialGradient id="${uid}-sung">
         <stop offset="0" stop-color="#fff3a6"/>
@@ -98,7 +103,12 @@ export function buildWorldMapSvg(uid: string, catalog: readonly CityEntry[]): st
   </svg>`;
 }
 
-export function paintWorldMap(pop: Element, date: Date, use12h: boolean): void {
+export function paintWorldMap(
+  pop: Element,
+  date: Date,
+  use12h: boolean,
+  messages?: SkyClockMessages,
+): void {
   const svg = pop.querySelector('.sc-wm-svg');
   if (!svg) return;
   const m = getWorldMapCache();
@@ -152,12 +162,15 @@ export function paintWorldMap(pop: Element, date: Date, use12h: boolean): void {
 
   const chip = pop.querySelector('.sc-wm-chip');
   if (chip) {
-    chip.innerHTML = `${iconSvg('clock')}UTC ${escHtml(utcT)}<i></i>${iconSvg('sun')}overhead at ${latLbl} ${lngLbl}`;
+    const overhead = messages
+      ? fmtMsg(messages.mapOverhead, { lat: latLbl, lng: lngLbl })
+      : `overhead at ${latLbl} ${lngLbl}`;
+    chip.innerHTML = `${iconSvg('clock')}UTC ${escHtml(utcT)}<i></i>${iconSvg('sun')}${escHtml(overhead)}`;
   }
-  svg.setAttribute(
-    'aria-label',
-    `Day and night world map at ${utcT} UTC. The sun is overhead at ${latLbl} ${lngLbl}; night covers the shaded half.`,
-  );
+  const mapLabel = messages
+    ? fmtMsg(messages.ariaWorldMapLabel, { time: utcT, lat: latLbl, lng: lngLbl })
+    : `Day and night world map at ${utcT} UTC. The sun is overhead at ${latLbl} ${lngLbl}; night covers the shaded half.`;
+  svg.setAttribute('aria-label', mapLabel);
 }
 
 export function renderWorldMapPins(pop: Element, places: readonly CityEntry[]): void {

@@ -6,17 +6,32 @@ export { applyStoredTheme, applyThemeToElement, getSystemTheme } from './theme';
 export {
   buildMoonLitPath,
   getCompassDirection,
+  getCompassKey,
   getDayPart,
+  getDayPartKey,
   getMoonIllumination,
+  getMoonPhaseKey,
   getMoonPhaseName,
+  getPolarDayState,
   getSkyPalette,
   getSkySnapshot,
   getSubSolarAndLunarPoints,
   getSunAltitudeDeg,
   getSunPhaseCategory,
   getSunTimes,
+  projectBodyToScene,
   resolveDynamicTheme,
 } from './astronomy';
+export {
+  EN_LOCALE,
+  EN_MESSAGES,
+  fmtMsg,
+  formatCompactDuration,
+  getLocalePack,
+  getRegisteredLocales,
+  registerLocale,
+  resolveLocaleConfig,
+} from './i18n';
 export {
   CURATED_CITIES,
   DEFAULT_CITY_IDS,
@@ -37,10 +52,14 @@ export type {
   ClockFormat,
   FollowModeOption,
   IconName,
+  PolarDayState,
   ResolvedTheme,
   SkyClockAlign,
   SkyClockController,
+  SkyClockDirection,
   SkyClockGlassTint,
+  SkyClockLocaleCode,
+  SkyClockMessages,
   SkyClockOptions,
   SkyClockTab,
   SkyClockVariant,
@@ -51,3 +70,5 @@ export type {
   ThemeChangeDetail,
   ThemeMode,
 } from './types';
+export type { CompassKey, DayPartKey, MoonPhaseKey } from './astronomy';
+export type { ResolvedLocaleConfig, SkyClockLocalePack } from './i18n';

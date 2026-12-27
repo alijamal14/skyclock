@@ -4,13 +4,16 @@ import {
   getCompassDirection,
   getDayPart,
   getMoonPhaseName,
+  getPolarDayState,
   getSkyPalette,
   getSkySnapshot,
   getSubSolarAndLunarPoints,
   getSunPhaseCategory,
+  projectBodyToScene,
   resolveDynamicTheme,
   wrapLongitude,
 } from '../../src/astronomy';
+import { buildSolarArcPath, SKY_SCENE_CFG } from '../../src/scene';
 
 describe('astronomy', () => {
   it('wraps longitudes cleanly into [-180, 180)', () => {
@@ -91,5 +94,57 @@ describe('astronomy', () => {
     const gibbous = buildMoonLitPath(10, 0.75);
     expect(crescent).toMatch(/^M0 -10A10 10 0 0 1 0 10A5\.00 10 0 0 0 0 -10Z$/);
     expect(gibbous).toMatch(/^M0 -10A10 10 0 0 1 0 10A5\.00 10 0 0 1 0 -10Z$/);
+  });
+
+  it('projects sun and moon above horizon cleanly in Karachi without obscuring them', () => {
+    const cfg = SKY_SCENE_CFG.big;
+    const loc = { name: 'Karachi', lat: 24.86, lng: 67.01, src: 'custom' as const };
+    const winterMorning = getSkySnapshot(new Date('2026-12-27T09:15:00+05:00'), loc);
+    const [sx, sy] = projectBodyToScene(cfg, winterMorning.sunAz, winterMorning.sunAlt);
+    const [mx, my] = projectBodyToScene(cfg, winterMorning.moonAz, winterMorning.moonAlt);
+    expect(winterMorning.sunAlt).toBeGreaterThan(20);
+    expect(winterMorning.moonAlt).toBeGreaterThan(8);
+    expect(sx).toBeGreaterThan(25);
+    expect(sx).toBeLessThan(375);
+    expect(sy).toBeGreaterThan(cfg.top);
+    expect(sy).toBeLessThan(cfg.hz - 18);
+    expect(mx).toBeGreaterThan(25);
+    expect(mx).toBeLessThan(375);
+    expect(my).toBeGreaterThan(cfg.top);
+    expect(my).toBeLessThan(cfg.hz - 10);
+
+    const summerNoon = getSkySnapshot(new Date('2026-06-21T12:32:00+05:00'), loc);
+    const [, summerY] = projectBodyToScene(cfg, summerNoon.sunAz, summerNoon.sunAlt);
+    expect(summerY).toBeGreaterThanOrEqual(cfg.top - 1);
+  });
+
+  it('keeps equatorial and southern hemisphere projection smooth left-to-right', () => {
+    const cfg = SKY_SCENE_CFG.big;
+    const sg = { name: 'Singapore', lat: 1.35, lng: 103.82, src: 'custom' as const };
+    const sgTimes = ['11:30', '13:15', '15:00'].map((t) =>
+      getSkySnapshot(new Date(`2026-03-20T${t}:00+08:00`), sg),
+    );
+    const sgXs = sgTimes.map((s) => projectBodyToScene(cfg, s.sunAz, s.sunAlt)[0]);
+    expect(sgXs[0]!).toBeLessThan(sgXs[1]!);
+    expect(sgXs[1]!).toBeLessThan(sgXs[2]!);
+
+    const syd = { name: 'Sydney', lat: -33.87, lng: 151.21, src: 'custom' as const };
+    const sydTimes = ['09:00', '13:00', '17:00'].map((t) =>
+      getSkySnapshot(new Date(`2026-12-21T${t}:00+11:00`), syd),
+    );
+    const sydXs = sydTimes.map((s) => projectBodyToScene(cfg, s.sunAz, s.sunAlt)[0]);
+    expect(sydXs[0]!).toBeLessThan(sydXs[1]!);
+    expect(sydXs[1]!).toBeLessThan(sydXs[2]!);
+  });
+
+  it('detects midnight sun and polar night in Tromso and draws midnight-sun arc', () => {
+    const cfg = SKY_SCENE_CFG.big;
+    const tromso = { name: 'Tromso', lat: 69.65, lng: 18.96, src: 'custom' as const };
+    const summer = getSkySnapshot(new Date('2026-06-21T12:00:00+02:00'), tromso);
+    const winter = getSkySnapshot(new Date('2026-12-21T12:00:00+01:00'), tromso);
+    expect(getPolarDayState(summer.date, tromso, summer.times)).toBe('midnight-sun');
+    expect(getPolarDayState(winter.date, tromso, winter.times)).toBe('polar-night');
+    expect(buildSolarArcPath(cfg, summer).startsWith('M')).toBe(true);
+    expect(buildSolarArcPath(cfg, winter)).toBe('');
   });
 });

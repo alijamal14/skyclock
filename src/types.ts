@@ -1,3 +1,7 @@
+import type { SkyClockDirection, SkyClockLocaleCode, SkyClockMessages } from './i18n/types';
+
+export type { SkyClockDirection, SkyClockLocaleCode, SkyClockMessages };
+
 export type BuiltInThemeMode = 'system' | 'light' | 'dark' | 'dynamic';
 export type ThemeMode = BuiltInThemeMode | 'auto';
 export type ResolvedTheme = 'light' | 'dark';
@@ -16,6 +20,7 @@ export type SkyClockAlign = 'auto' | 'left' | 'right';
 export type ClockFormat = '12' | '24';
 export type SkyClockTab = 'sky' | 'world';
 export type SunPhase = 'day' | 'tw' | 'night' | 'na';
+export type PolarDayState = 'normal' | 'midnight-sun' | 'polar-night';
 
 export type IconName =
   | 'sun'
@@ -32,7 +37,8 @@ export type IconName =
   | 'eye-off'
   | 'x'
   | 'refresh'
-  | 'branch';
+  | 'branch'
+  | 'check';
 
 export interface SkyLocation {
   name: string;
@@ -176,6 +182,20 @@ export interface SkyClockOptions {
    * Optional custom location override instead of timezone/geolocation inference.
    */
   location?: { name: string; lat: number; lng: number } | null;
+  /**
+   * Optional BCP 47 locale tag (e.g. `'en'`, `'ur'`, `'ar'`, `'es'`, `'ja'`).
+   * Import `'skyclock/locales'` or an individual `'skyclock/locales/<code>'` pack to enable non-English copy.
+   */
+  locale?: SkyClockLocaleCode | (string & {});
+  /**
+   * Override text direction (`'ltr'`, `'rtl'`, or `'auto'`).
+   * Defaults to the active locale's direction (`'rtl'` for Urdu and Arabic).
+   */
+  dir?: SkyClockDirection;
+  /**
+   * Optional partial message overrides merged on top of the active locale pack.
+   */
+  messages?: Partial<SkyClockMessages>;
   /**
    * Optional extra first theme card that follows an external/server setting (e.g. "Branch" or "Workspace").
    */

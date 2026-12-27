@@ -1,5 +1,12 @@
 import SunCalc from 'suncalc';
-import type { ResolvedTheme, SkyLocation, SkySnapshot, SunPhase, SunTimesResult } from './types';
+import type {
+  PolarDayState,
+  ResolvedTheme,
+  SkyLocation,
+  SkySnapshot,
+  SunPhase,
+  SunTimesResult,
+} from './types';
 
 const RAD = Math.PI / 180;
 const DEG = 180 / Math.PI;
@@ -113,23 +120,64 @@ export function getSubSolarAndLunarPoints(date: Date): {
   };
 }
 
+export type MoonPhaseKey =
+  | 'newMoon'
+  | 'waxingCrescent'
+  | 'firstQuarter'
+  | 'waxingGibbous'
+  | 'fullMoon'
+  | 'waningGibbous'
+  | 'lastQuarter'
+  | 'waningCrescent';
+
+export type DayPartKey = 'daytime' | 'goldenHour' | 'dawn' | 'dusk' | 'night';
+
+export type CompassKey = 'n' | 'ne' | 'e' | 'se' | 's' | 'sw' | 'w' | 'nw';
+
+export function getMoonPhaseKey(phase: number): MoonPhaseKey {
+  if (phase < 0.03 || phase > 0.97) return 'newMoon';
+  if (phase < 0.22) return 'waxingCrescent';
+  if (phase < 0.28) return 'firstQuarter';
+  if (phase < 0.47) return 'waxingGibbous';
+  if (phase < 0.53) return 'fullMoon';
+  if (phase < 0.72) return 'waningGibbous';
+  if (phase < 0.78) return 'lastQuarter';
+  return 'waningCrescent';
+}
+
 export function getMoonPhaseName(phase: number): string {
-  if (phase < 0.03 || phase > 0.97) return 'New moon';
-  if (phase < 0.22) return 'Waxing crescent';
-  if (phase < 0.28) return 'First quarter';
-  if (phase < 0.47) return 'Waxing gibbous';
-  if (phase < 0.53) return 'Full moon';
-  if (phase < 0.72) return 'Waning gibbous';
-  if (phase < 0.78) return 'Last quarter';
-  return 'Waning crescent';
+  const names: Record<MoonPhaseKey, string> = {
+    newMoon: 'New moon',
+    waxingCrescent: 'Waxing crescent',
+    firstQuarter: 'First quarter',
+    waxingGibbous: 'Waxing gibbous',
+    fullMoon: 'Full moon',
+    waningGibbous: 'Waning gibbous',
+    lastQuarter: 'Last quarter',
+    waningCrescent: 'Waning crescent',
+  };
+  return names[getMoonPhaseKey(phase)];
+}
+
+export function getDayPartKey(sunAltDeg: number, date: Date, solarNoon: Date): DayPartKey {
+  if (sunAltDeg > 6) return 'daytime';
+  if (sunAltDeg > -0.833) return 'goldenHour';
+  if (sunAltDeg > -12) return date < solarNoon ? 'dawn' : 'dusk';
+  return 'night';
 }
 
 export function getDayPart(sunAltDeg: number, date: Date, solarNoon: Date): string {
-  if (sunAltDeg > 6) return 'Daytime';
-  if (sunAltDeg > -0.833) return 'Golden hour';
-  if (sunAltDeg > -12) return date < solarNoon ? 'Dawn' : 'Dusk';
-  return 'Night';
+  const names: Record<DayPartKey, string> = {
+    daytime: 'Daytime',
+    goldenHour: 'Golden hour',
+    dawn: 'Dawn',
+    dusk: 'Dusk',
+    night: 'Night',
+  };
+  return names[getDayPartKey(sunAltDeg, date, solarNoon)];
 }
+
+const COMPASS_KEYS: readonly CompassKey[] = ['n', 'ne', 'e', 'se', 's', 'sw', 'w', 'nw'];
 
 const COMPASS_DIRS = [
   'north',
@@ -142,9 +190,42 @@ const COMPASS_DIRS = [
   'north-west',
 ] as const;
 
+export function getCompassKey(bearingDeg: number): CompassKey {
+  const idx = Math.round((((bearingDeg % 360) + 360) % 360) / 45) % 8;
+  return COMPASS_KEYS[idx] ?? 'n';
+}
+
 export function getCompassDirection(bearingDeg: number): string {
   const idx = Math.round((((bearingDeg % 360) + 360) % 360) / 45) % 8;
   return COMPASS_DIRS[idx] ?? 'north';
+}
+
+/**
+ * Classifies polar conditions when sunrise or sunset is undefined for the given day.
+ * Samples the solar altitude at 2-hour intervals across the UTC/local day.
+ */
+export function getPolarDayState(
+  date: Date,
+  loc: Pick<SkyLocation, 'lat' | 'lng'>,
+  times?: SunTimesResult,
+): PolarDayState {
+  const t = times ?? getSunTimes(date, loc);
+  const validSunrise = !Number.isNaN(t.sunrise.getTime());
+  const validSunset = !Number.isNaN(t.sunset.getTime());
+  if (validSunrise && validSunset) return 'normal';
+
+  const start = new Date(date);
+  start.setHours(0, 0, 0, 0);
+  let maxAlt = -90;
+  let minAlt = 90;
+  for (let h = 0; h <= 24; h += 2) {
+    const alt = getSunAltitudeDeg(new Date(start.getTime() + h * 36e5), loc.lat, loc.lng);
+    if (alt > maxAlt) maxAlt = alt;
+    if (alt < minAlt) minAlt = alt;
+  }
+  if (minAlt > -0.833) return 'midnight-sun';
+  if (maxAlt <= -0.833) return 'polar-night';
+  return 'normal';
 }
 
 /**
@@ -209,19 +290,23 @@ export function getSkyPalette(sunAltDeg: number): SkyPalette {
 }
 
 /**
- * Projects a celestial body's azimuth/altitude onto the 2D illustrated sky viewport.
- * Faces south in the northern hemisphere and north in the southern hemisphere.
+ * Projects a celestial body's azimuth/altitude onto the 2D illustrated sky viewport
+ * using continuous unit-sphere East-West mapping (no flip jump at the equator).
  */
 export function projectBodyToScene(
   cfg: SceneGeometry,
   azDeg: number,
   altDeg: number,
-  lat: number,
+  _lat?: number,
 ): [number, number] {
-  const bearing = (azDeg + 540) % 360;
-  const rel = lat >= 0 ? bearing - 180 : ((bearing + 180) % 360) - 180;
-  const x = cfg.w / 2 + Math.max(-1.18, Math.min(1.18, rel / 90)) * cfg.w * 0.4;
-  const y = cfg.hz - (Math.max(-25, Math.min(80, altDeg)) / 80) * (cfg.hz - cfg.top);
+  const azRad = azDeg * RAD;
+  const altRad = altDeg * RAD;
+  const ew = Math.sin(azRad) * Math.cos(altRad);
+  const u = Math.sin(altRad);
+  const ySpan = cfg.hz - cfg.top;
+  const x =
+    cfg.w / 2 + cfg.w * 0.43 * (Math.asin(Math.max(-1, Math.min(1, ew))) / (Math.PI / 2));
+  const y = cfg.hz - (ySpan * (u * 1.48)) / (1 + 0.48 * Math.abs(u));
   return [x, y];
 }
 

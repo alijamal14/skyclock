@@ -3,6 +3,8 @@ import { mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 const SHOTS_DIR = resolve(process.cwd(), 'docs/screenshots');
+const ARTIFACT_SHOTS_DIR =
+  'C:/Users/ali/.gemini/antigravity/brain/38c1fa62-acdd-49d6-9a94-d8ecbe9549cd/screenshots';
 
 test.describe('SkyClock interactive playground E2E', () => {
   test('renders trigger, hover tooltip, Sky & theme scrubber, World Map, and Liquid Glass with zero console errors', async ({
@@ -118,7 +120,7 @@ test.describe('SkyClock interactive playground E2E', () => {
     const shiftSlider = pop.locator('.sc-wm-shift input[type="range"]');
     await shiftSlider.fill('240');
     await shiftSlider.dispatchEvent('input');
-    await expect(pop.locator('.sc-wm-shv')).toContainText('+4 h');
+    await expect(pop.locator('.sc-wm-shv')).toContainText('+4h');
     await expect(pop.locator('[data-wc-now]')).toBeVisible();
 
     // Capture World Map screenshot
@@ -198,5 +200,117 @@ test.describe('SkyClock interactive playground E2E', () => {
 
     expect(errors).toEqual([]);
     expect(failedResponses).toEqual([]);
+  });
+
+  test('verifies Karachi 9:15 AM alignment, short screen fit, 320px chips, and Urdu RTL layout', async ({
+    page,
+  }) => {
+    const errors: string[] = [];
+    page.on('pageerror', (err) => errors.push(err.message));
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') errors.push(msg.text());
+    });
+
+    mkdirSync(ARTIFACT_SHOTS_DIR, { recursive: true });
+
+    // 1. Karachi 9:15 AM winter morning
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.clock.setFixedTime(new Date('2026-12-27T09:15:00+05:00'));
+    await page.goto('/');
+    await page.locator('[data-pg-loc="karachi"]').click();
+    await page.locator('#pg-open-sky').click();
+    const pop = page.locator('.sc-popover:not([hidden])');
+    await expect(pop).toBeVisible();
+
+    const karachiMetrics = await pop.evaluate((p) => {
+      const sun = p.querySelector('.sc-sun')!;
+      const moon = p.querySelector('.sc-moon')!;
+      const parseY = (el: Element) => {
+        const m = (el.getAttribute('transform') || '').match(/translate\(([-\d.]+)\s+([-\d.]+)\)/);
+        return m ? { x: Number(m[1]), y: Number(m[2]) } : null;
+      };
+      return {
+        sun: parseY(sun),
+        moon: parseY(moon),
+        focusedInside: p.contains(document.activeElement),
+      };
+    });
+    expect(karachiMetrics.focusedInside).toBe(true);
+    expect(karachiMetrics.sun!.y).toBeLessThan(95);
+    expect(karachiMetrics.moon!.y).toBeLessThan(105);
+    await pop.screenshot({
+      path: resolve(ARTIFACT_SHOTS_DIR, 'karachi-915.png'),
+      animations: 'disabled',
+    });
+
+    // 2. Urdu RTL layout and tab pill alignment (lazy-loads Urdu chunk)
+    await page.keyboard.press('Escape');
+    await page.locator('#pg-locale').selectOption('ur');
+    await expect(page.locator('#playground-clock .sc-root')).toHaveAttribute('dir', 'rtl');
+    await page.locator('#pg-open-sky').click();
+    await expect(pop).toHaveAttribute('dir', 'rtl');
+    const rtlMetrics = await pop.evaluate((p) => {
+      const odoDir = getComputedStyle(p.querySelector('.sc-odo')!).direction;
+      const svgDir = getComputedStyle(p.querySelector('.sc-sky-svg')!).direction;
+      const pill = p.querySelector<HTMLElement>('.sc-pill')!.getBoundingClientRect();
+      const tab = p.querySelector<HTMLElement>('.sc-tab[aria-selected="true"]')!.getBoundingClientRect();
+      return {
+        odoDir,
+        svgDir,
+        pillLeftDelta: Math.abs(pill.left - tab.left),
+        pillWidthDelta: Math.abs(pill.width - tab.width),
+      };
+    });
+    expect(rtlMetrics.odoDir).toBe('ltr');
+    expect(rtlMetrics.svgDir).toBe('ltr');
+    expect(rtlMetrics.pillLeftDelta).toBeLessThan(2);
+    expect(rtlMetrics.pillWidthDelta).toBeLessThan(2);
+    await pop.screenshot({
+      path: resolve(ARTIFACT_SHOTS_DIR, 'urdu-rtl.png'),
+      animations: 'disabled',
+    });
+    await page.keyboard.press('Escape');
+
+    // 3. Narrow phone 320x640 (English)
+    await page.locator('#pg-locale').selectOption('en');
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.locator('#pg-open-sky').click();
+    const chipGap = await pop.evaluate((p) => {
+      const l = p.querySelector('.sc-chip-l')!.getBoundingClientRect();
+      const r = p.querySelector('.sc-chip-r')!.getBoundingClientRect();
+      return r.left - l.right;
+    });
+    expect(chipGap).toBeGreaterThanOrEqual(4);
+    await pop.screenshot({
+      path: resolve(ARTIFACT_SHOTS_DIR, 'narrow-320.png'),
+      animations: 'disabled',
+    });
+    await page.keyboard.press('Escape');
+
+    // 4. Short desktop viewport 1280x650 summer noon
+    await page.setViewportSize({ width: 1280, height: 650 });
+    await page.clock.setFixedTime(new Date('2026-06-21T12:32:00+05:00'));
+    await page.goto('/');
+    await page.locator('[data-pg-loc="karachi"]').click();
+    await page.locator('#pg-open-sky').click();
+    const summerBounds = await pop.evaluate((p) => {
+      const stage = p.querySelector('.sc-stage')!.getBoundingClientRect();
+      const sun = p.querySelector('.sc-sdisc')!.getBoundingClientRect();
+      return {
+        stageTop: stage.top,
+        stageBottom: stage.bottom,
+        sunTop: sun.top,
+        sunBottom: sun.bottom,
+      };
+    });
+    expect(summerBounds.sunTop).toBeGreaterThanOrEqual(summerBounds.stageTop - 2);
+    expect(summerBounds.sunBottom).toBeLessThanOrEqual(summerBounds.stageBottom + 2);
+    await pop.screenshot({
+      path: resolve(ARTIFACT_SHOTS_DIR, 'short-1280x650.png'),
+      animations: 'disabled',
+    });
+
+    expect(errors).toEqual([]);
   });
 });

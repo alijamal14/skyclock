@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { mountSkyClock } from '../../src/skyclock';
 import { defineSkyClock, type SkyClockElement } from '../../src/element';
+import { EN_MESSAGES, getRegisteredLocales } from '../../src/i18n';
+import { ALL_LOCALES } from '../../src/i18n/locales';
 
 describe('mountSkyClock & <sky-clock>', () => {
   beforeEach(() => {
@@ -231,5 +233,93 @@ describe('mountSkyClock & <sky-clock>', () => {
 
     el.remove();
     expect(document.querySelectorAll('.sc-popover').length).toBe(0);
+  });
+
+  it('orders Sky panel controls next to the sky preview with checkmark badge and traps keyboard focus', () => {
+    const host = document.createElement('div');
+    document.body.appendChild(host);
+    const outsideBtn = document.createElement('button');
+    outsideBtn.textContent = 'Outside';
+    document.body.appendChild(outsideBtn);
+
+    const ctrl = mountSkyClock(host, { storagePrefix: null, manageDocument: false });
+    const triggerBtn = host.querySelector<HTMLButtonElement>('.sc-btn')!;
+    triggerBtn.focus();
+    ctrl.open('sky');
+
+    const pop = document.querySelector<HTMLElement>('.sc-popover')!;
+    expect(pop.contains(document.activeElement)).toBe(true);
+
+    const panel = pop.querySelector('.sc-panel:not([hidden])')!;
+    const children = [...panel.children].map((c) => c.className);
+    expect(children[0]).toContain('sc-stage');
+    expect(children[1]).toContain('sc-scrub');
+    expect(children[2]).toContain('sc-clock');
+    expect(children[3]).toContain('sc-modes');
+    expect(children[4]).toContain('sc-facts');
+    expect(children[5]).toContain('sc-note');
+    expect(panel.querySelectorAll('.sc-mode .sc-mode-check').length).toBe(4);
+
+    // Tab wrapping forward and backward stays inside popover
+    const tabBack = new KeyboardEvent('keydown', {
+      key: 'Tab',
+      shiftKey: true,
+      bubbles: true,
+      cancelable: true,
+    });
+    document.dispatchEvent(tabBack);
+    expect(pop.contains(document.activeElement)).toBe(true);
+
+    // Escape closes and restores focus to trigger
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    expect(pop.hidden).toBe(true);
+    expect(document.activeElement).toBe(triggerBtn);
+
+    ctrl.destroy();
+  });
+
+  it('supports all 12 locale packs with complete keys, RTL direction for ur/ar, and zero banned punctuation', () => {
+    expect(ALL_LOCALES.length).toBe(12);
+    expect(getRegisteredLocales().length).toBe(12);
+
+    const enKeys = Object.keys(EN_MESSAGES).sort();
+    const banned = /[\u2014\u2013\u2018\u2019\u201C\u201D\u2192]/;
+
+    for (const pack of ALL_LOCALES) {
+      expect(Object.keys(pack.messages).sort()).toEqual(enKeys);
+      const serialized = JSON.stringify(pack.messages);
+      expect(serialized).not.toMatch(banned);
+      expect(serialized).not.toMatch(/\bios\b/i);
+    }
+
+    const host = document.createElement('div');
+    document.body.appendChild(host);
+    const ctrl = mountSkyClock(host, {
+      storagePrefix: null,
+      manageDocument: false,
+      locale: 'ur',
+      messages: { tabSky: 'کسٹم آسمان' },
+    });
+
+    const root = host.querySelector<HTMLElement>('.sc-root')!;
+    const pop = document.querySelector<HTMLElement>('.sc-popover')!;
+    expect(root.dir).toBe('rtl');
+    expect(root.lang).toBe('ur');
+    expect(pop.dir).toBe('rtl');
+
+    ctrl.open('sky');
+    expect(pop.textContent).toContain('کسٹم آسمان');
+    expect(pop.textContent).toContain('عالمی گھڑی');
+    ctrl.destroy();
+
+    const arHost = document.createElement('div');
+    document.body.appendChild(arHost);
+    const arCtrl = mountSkyClock(arHost, {
+      storagePrefix: null,
+      manageDocument: false,
+      locale: 'ar',
+    });
+    expect(arHost.querySelector<HTMLElement>('.sc-root')?.dir).toBe('rtl');
+    arCtrl.destroy();
   });
 });

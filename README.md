@@ -16,14 +16,15 @@ Sky-based theme switcher (`System`, `Light`, `Dark`, `Dynamic` sunrise/sunset) a
 
 ## Features
 
-- **Sky view:** Inline SVG scene with real sun and moon position, lunar phase and tilt, twilight sky gradients, stars, clouds, and lit house windows after dusk.
+- **Sky view:** Inline SVG scene with continuous East-West unit-sphere sun and moon projection (works cleanly across northern, equatorial, southern, and polar latitudes), lunar phase and tilt, twilight sky gradients, stars, clouds, polar midnight-sun/polar-night support, and lit house windows after dusk.
 - **24-hour preview scrubber:** Drag across the day to preview sunrise, solar noon, dusk, and night, with an animated arc sweep back to the current time.
-- **Theme modes:** `System` (OS preference), `Light`, `Dark`, `Dynamic` (switches automatically at local sunrise and sunset), plus an optional custom `follow` mode for apps that have a workspace or server default. Uses the View Transitions API when available and keeps `data-theme="dark|light"` and `.dark` in sync.
+- **Theme modes:** `System` (OS preference), `Light`, `Dark`, `Dynamic` (switches automatically at local sunrise and sunset), plus an optional custom `follow` mode for apps that have a workspace or server default. Selected mode shows a crisp checkmark badge right next to the sky preview. Uses the View Transitions API when available and keeps `data-theme="dark|light"` and `.dark` in sync.
 - **World clock & day/night map:** Lazy-loaded Natural Earth SVG map showing the solar terminator, civil/nautical/astronomical twilight bands, sub-solar and sub-lunar points, night-side city lights, and hover-linked pins. Includes a ±12h meeting-planner time shift slider, rolling odometer digits, and search across 85+ cities plus all IANA time zones.
+- **12 languages & RTL (opt-in):** Built-in English (`en`) plus 11 tree-shakeable locale packs (`ur`, `ar`, `es`, `fr`, `de`, `pt`, `zh`, `ja`, `hi`, `tr`, `bn`) via `skyclock/locales` or individual `skyclock/locales/<code>` imports, with automatic RTL layout for Urdu and Arabic (clock digits, coastlines, and East-West solar path stay LTR).
 - **Hover card:** Hovering or focusing the button shows the full date, live seconds, up to 6 pinned world clocks, and the countdown to the next sunrise or sunset.
 - **Liquid glass variant:** Optional `variant="glass"` preset with specular bezel rims, concentric capsule controls, `prefers-reduced-transparency` / `prefers-contrast` fallbacks, and 9 built-in palettes (`auto`, `clear`, `frost`, `obsidian`, `emerald`, `ocean`, `amethyst`, `amber`, `rose`).
 - **Local-only:** Everything runs in the browser with no backend, API keys, or external requests. Optional geolocation rounds coordinates to ~10 km and stores them only in `localStorage`.
-- **Keyboard & accessibility:** ARIA `tablist`/`tabpanel`, `radiogroup`, `combobox`/`listbox`, `tooltip`, Escape handling, viewport-aware positioning, and `prefers-reduced-motion` support.
+- **Keyboard, responsive & accessibility:** Dialog focus entry and Tab/Shift+Tab trapping, ARIA `tablist`/`tabpanel`, `radiogroup`, `combobox`/`listbox`, `tooltip`, Escape handling with focus restoration, container-query label adaptation down to `320px` phones, uncropped short-screen (`1280x650`) sky layout, and `prefers-reduced-motion` support.
 
 ---
 
@@ -152,6 +153,32 @@ mountSkyClock('#kiosk-clock', {
 
 ---
 
+### 4. Localization & RTL (12 Languages, Opt-In)
+
+English (`en`) is built in with zero extra bytes. Import either a single locale pack or all 11 optional packs (`ur`, `ar`, `es`, `fr`, `de`, `pt`, `zh`, `ja`, `hi`, `tr`, `bn`):
+
+```ts
+// Single language (e.g. Urdu with automatic RTL)
+import 'skyclock/locales/ur';
+import 'skyclock/style.css';
+import { mountSkyClock } from 'skyclock';
+
+mountSkyClock('#header-clock', {
+  locale: 'ur', // automatic dir="rtl" for ur & ar
+});
+
+// Or register all 12 languages at once:
+// import 'skyclock/locales';
+```
+
+With the `<sky-clock>` element:
+
+```html
+<sky-clock locale="ar" dir="rtl"></sky-clock>
+```
+
+---
+
 ## Options Reference (`SkyClockOptions`)
 
 | Option | Type | Default | Description |
@@ -174,6 +201,9 @@ mountSkyClock('#kiosk-clock', {
 | `defaultCities` | `Array<string \| CityEntry>` | London, New York, Tokyo | Cities shown on first visit. |
 | `extraCities` | `CityEntry[]` | `[]` | Additional custom cities merged into the searchable catalog. |
 | `location` | `{ name, lat, lng } \| null` | `null` | Fixed coordinates override (disables timezone/geolocation inference). |
+| `locale` | `SkyClockLocaleCode \| string` | Auto (`document.documentElement.lang` / `navigator.language`) | Active BCP 47 locale. Import `skyclock/locales` or `skyclock/locales/<code>` for non-English packs. |
+| `dir` | `'ltr' \| 'rtl' \| 'auto'` | Pack default (`'rtl'` for `ur`/`ar`) | Override text direction on trigger and portaled surfaces. |
+| `messages` | `Partial<SkyClockMessages>` | `undefined` | Partial copy overrides merged on top of the active locale pack. |
 | `follow` | `FollowModeOption \| null` | `null` | Adds a 5th theme card that follows an external light/dark resolver. |
 | `portalTarget` | `HTMLElement` | `document.body` | Container element for the fixed popover and hover tooltip. |
 | `onThemeChange` | `({ mode, resolved }) => void` | `undefined` | Callback fired whenever theme mode or resolved theme changes. |
@@ -181,7 +211,7 @@ mountSkyClock('#kiosk-clock', {
 
 ### `<sky-clock>` HTML Attributes
 
-`variant`, `tint`, `surface-class`, `mode`, `storage-prefix` (`"none"` disables storage), `storage-key`, `align`, `clock-format`, `manage-document`, `allow-geolocation`, `world-clock`, `world-map`, `default-cities` (comma-separated city IDs).
+`variant`, `tint`, `surface-class`, `mode`, `locale`, `dir`, `storage-prefix` (`"none"` disables storage), `storage-key`, `align`, `clock-format`, `manage-document`, `allow-geolocation`, `world-clock`, `world-map`, `default-cities` (comma-separated city IDs).
 
 ---
 
