@@ -3,13 +3,15 @@ export type ThemeMode = BuiltInThemeMode | 'auto';
 export type ResolvedTheme = 'light' | 'dark';
 export type SkyClockVariant = 'default' | 'glass';
 export type SkyClockGlassTint =
+  | 'auto'
+  | 'clear'
+  | 'frost'
+  | 'obsidian'
   | 'emerald'
   | 'ocean'
   | 'amethyst'
   | 'amber'
-  | 'rose'
-  | 'obsidian'
-  | 'frost';
+  | 'rose';
 export type SkyClockAlign = 'auto' | 'left' | 'right';
 export type ClockFormat = '12' | '24';
 export type SkyClockTab = 'sky' | 'world';
@@ -132,8 +134,9 @@ export interface SkyClockOptions {
    */
   variant?: SkyClockVariant;
   /**
-   * Built-in color palette when `variant` is `'glass'` (default: `'emerald'`).
-   * `'frost'` provides a light frosted glass theme for bright backdrops.
+   * Built-in color palette when `variant` is `'glass'` (default: `'auto'`).
+   * `'auto'` adapts between light frosted glass and dark obsidian glass following the resolved theme.
+   * `'clear'` provides high-transparency adaptive glass for vivid or media backdrops.
    */
   tint?: SkyClockGlassTint;
   /**

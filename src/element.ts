@@ -24,7 +24,7 @@ function parseBoolAttr(el: HTMLElement, name: string, fallback: boolean): boolea
  *
  * Attributes:
  * - `variant="default | glass"`
- * - `tint="emerald | ocean | amethyst | amber | rose | obsidian | frost"`
+ * - `tint="auto | clear | frost | obsidian | emerald | ocean | amethyst | amber | rose"`
  * - `surface-class="..."`
  * - `mode="system | light | dark | dynamic"`
  * - `storage-prefix="skyclock"` (or `"none"` to disable storage)

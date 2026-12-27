@@ -70,6 +70,10 @@ cardSwatches.forEach((btn) => {
     if (glassCard) glassCard.dataset.tint = tint;
     if (glassCardTag) glassCardTag.textContent = `tint="${tint}"`;
     demoGlass?.setAttribute('tint', tint);
+    if (tint === 'auto' || tint === 'clear') {
+      const mode = document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
+      demoGlass?.setMode(mode);
+    }
   });
 });
 
@@ -94,7 +98,7 @@ interface PlaygroundState {
 
 const DEFAULT_PG_STATE: PlaygroundState = {
   variant: 'glass',
-  tint: 'emerald',
+  tint: 'auto',
   accent: 'blue',
   backdrop: 'auto',
   clockFormat: '12',
@@ -144,7 +148,7 @@ function buildSnippet(): string {
     const attrs: string[] = [];
     if (state.variant === 'glass') {
       attrs.push('variant="glass"');
-      if (state.tint !== 'emerald') attrs.push(`tint="${state.tint}"`);
+      if (state.tint !== 'auto') attrs.push(`tint="${state.tint}"`);
     }
     if (accentClass) attrs.push(`surface-class="${accentClass}"`);
     if (state.clockFormat !== '12') attrs.push(`clock-format="${state.clockFormat}"`);
@@ -171,7 +175,7 @@ function buildSnippet(): string {
   const lines: string[] = [];
   if (state.variant === 'glass') {
     lines.push("  variant: 'glass',");
-    if (state.tint !== 'emerald') lines.push(`  tint: '${state.tint}',`);
+    if (state.tint !== 'auto') lines.push(`  tint: '${state.tint}',`);
   }
   if (accentClass) lines.push(`  className: '${accentClass}',`);
   if (state.clockFormat !== '12') lines.push(`  defaultClockFormat: '${state.clockFormat}',`);
@@ -257,6 +261,10 @@ function syncPlaygroundUI(remountClock = true): void {
           },
         }
       : {};
+    if (state.variant === 'glass' && (state.tint === 'auto' || state.tint === 'clear')) {
+      const mode = document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
+      pgClock.setMode(mode);
+    }
   }
 }
 
@@ -361,3 +369,33 @@ pgCopyBtn?.addEventListener('click', async () => {
 });
 
 syncPlaygroundUI(false);
+
+function syncAdaptiveGlassPreviews(resolved?: string | null): void {
+  const mode = resolved === 'dark' || resolved === 'light'
+    ? resolved
+    : document.documentElement.dataset.theme === 'dark'
+      ? 'dark'
+      : 'light';
+
+  const demoGlassTint = demoGlass?.getAttribute('tint') ?? 'auto';
+  if (
+    (demoGlassTint === 'auto' || demoGlassTint === 'clear') &&
+    demoGlass?.getResolvedTheme() !== mode
+  ) {
+    demoGlass?.setMode(mode);
+  }
+  if (
+    state.variant === 'glass' &&
+    (state.tint === 'auto' || state.tint === 'clear') &&
+    pgClock?.getResolvedTheme() !== mode
+  ) {
+    pgClock?.setMode(mode);
+  }
+}
+
+heroClock?.addEventListener('skyclock:theme', (e) => {
+  const detail = (e as CustomEvent<{ mode: string; resolved: string }>).detail;
+  syncAdaptiveGlassPreviews(detail.resolved);
+});
+
+queueMicrotask(() => syncAdaptiveGlassPreviews(heroClock?.getResolvedTheme()));

@@ -82,8 +82,9 @@
         <div class="section-head">
           <h2>Interactive Playground</h2>
           <p>
-            Switch between adaptive light/dark and 7 Liquid Glass color palettes, adjust widget options,
-            and copy the generated HTML or JavaScript snippet.
+            Switch between adaptive light/dark and 9 Liquid Glass palettes (including iOS-style adaptive
+            <code>auto</code> and translucent <code>clear</code>), adjust widget options, and copy the
+            generated HTML or JavaScript snippet.
           </p>
         </div>
 
@@ -98,9 +99,21 @@
             </div>
 
             <div class="ctrl-group" id="pg-glass-tints-group">
-              <h3>Glass Tint <span class="ctrl-val" id="pg-tint-label">emerald</span></h3>
+              <h3>Glass Tint <span class="ctrl-val" id="pg-tint-label">auto</span></h3>
               <div class="swatch-row" role="group" aria-label="Glass color tint">
-                <button type="button" class="swatch-btn" data-pg-tint="emerald" aria-pressed="true" aria-label="Emerald glass tint" title="Emerald">
+                <button type="button" class="swatch-btn" data-pg-tint="auto" aria-pressed="true" aria-label="Auto adaptive iOS glass tint" title="Auto (iOS Adaptive)">
+                  <span class="swatch-dot sw-auto" aria-hidden="true"></span>
+                </button>
+                <button type="button" class="swatch-btn" data-pg-tint="clear" aria-pressed="false" aria-label="Clear adaptive iOS glass tint" title="Clear (iOS 26.1)">
+                  <span class="swatch-dot sw-clear" aria-hidden="true"></span>
+                </button>
+                <button type="button" class="swatch-btn" data-pg-tint="frost" aria-pressed="false" aria-label="Frost light glass tint" title="Frost (Light)">
+                  <span class="swatch-dot sw-frost" aria-hidden="true"></span>
+                </button>
+                <button type="button" class="swatch-btn" data-pg-tint="obsidian" aria-pressed="false" aria-label="Obsidian dark glass tint" title="Obsidian (Dark)">
+                  <span class="swatch-dot sw-obsidian" aria-hidden="true"></span>
+                </button>
+                <button type="button" class="swatch-btn" data-pg-tint="emerald" aria-pressed="false" aria-label="Emerald glass tint" title="Emerald">
                   <span class="swatch-dot sw-emerald" aria-hidden="true"></span>
                 </button>
                 <button type="button" class="swatch-btn" data-pg-tint="ocean" aria-pressed="false" aria-label="Ocean glass tint" title="Ocean">
@@ -114,12 +127,6 @@
                 </button>
                 <button type="button" class="swatch-btn" data-pg-tint="rose" aria-pressed="false" aria-label="Rose glass tint" title="Rose">
                   <span class="swatch-dot sw-rose" aria-hidden="true"></span>
-                </button>
-                <button type="button" class="swatch-btn" data-pg-tint="obsidian" aria-pressed="false" aria-label="Obsidian glass tint" title="Obsidian">
-                  <span class="swatch-dot sw-obsidian" aria-hidden="true"></span>
-                </button>
-                <button type="button" class="swatch-btn" data-pg-tint="frost" aria-pressed="false" aria-label="Frost light glass tint" title="Frost (Light)">
-                  <span class="swatch-dot sw-frost" aria-hidden="true"></span>
                 </button>
               </div>
             </div>
@@ -195,12 +202,12 @@
           </div>
 
           <div class="pg-output">
-            <div class="preview-stage" id="pg-stage" data-backdrop="auto" data-variant="glass" data-tint="emerald">
+            <div class="preview-stage" id="pg-stage" data-backdrop="auto" data-variant="glass" data-tint="auto">
               <div class="preview-widget">
                 <sky-clock
                   id="playground-clock"
                   variant="glass"
-                  tint="emerald"
+                  tint="auto"
                   storage-prefix="none"
                   manage-document="false"
                   default-cities="london-europe-london,new-york-america-new-york,tokyo-asia-tokyo"
@@ -257,17 +264,29 @@
             </div>
           </article>
 
-          <article class="card card-dark" id="card-glass" data-tint="emerald">
+          <article class="card card-dark" id="card-glass" data-tint="auto">
             <div class="card-head">
               <h3>Liquid Glass</h3>
-              <span class="tag tag-glass" id="card-glass-tag">tint="emerald"</span>
+              <span class="tag tag-glass" id="card-glass-tag">tint="auto"</span>
             </div>
             <p>
-              Translucent glass styling in 7 color palettes, including light <code>frost</code>. Works on
-              dashboards, kiosks, TV boards, and floating toolbars.
+              iOS-style translucent glass with 9 palettes. Defaults to adaptive <code>auto</code>
+              (light frost / dark obsidian), plus high-transparency <code>clear</code> and branded tints.
             </p>
             <div class="card-swatches" role="group" aria-label="Liquid Glass card tint">
-              <button type="button" class="swatch-btn swatch-sm" data-card-tint="emerald" aria-pressed="true" aria-label="Emerald tint" title="Emerald">
+              <button type="button" class="swatch-btn swatch-sm" data-card-tint="auto" aria-pressed="true" aria-label="Auto adaptive tint" title="Auto (iOS Adaptive)">
+                <span class="swatch-dot sw-auto" aria-hidden="true"></span>
+              </button>
+              <button type="button" class="swatch-btn swatch-sm" data-card-tint="clear" aria-pressed="false" aria-label="Clear adaptive tint" title="Clear (iOS 26.1)">
+                <span class="swatch-dot sw-clear" aria-hidden="true"></span>
+              </button>
+              <button type="button" class="swatch-btn swatch-sm" data-card-tint="frost" aria-pressed="false" aria-label="Frost light tint" title="Frost (Light)">
+                <span class="swatch-dot sw-frost" aria-hidden="true"></span>
+              </button>
+              <button type="button" class="swatch-btn swatch-sm" data-card-tint="obsidian" aria-pressed="false" aria-label="Obsidian dark tint" title="Obsidian (Dark)">
+                <span class="swatch-dot sw-obsidian" aria-hidden="true"></span>
+              </button>
+              <button type="button" class="swatch-btn swatch-sm" data-card-tint="emerald" aria-pressed="false" aria-label="Emerald tint" title="Emerald">
                 <span class="swatch-dot sw-emerald" aria-hidden="true"></span>
               </button>
               <button type="button" class="swatch-btn swatch-sm" data-card-tint="ocean" aria-pressed="false" aria-label="Ocean tint" title="Ocean">
@@ -282,18 +301,12 @@
               <button type="button" class="swatch-btn swatch-sm" data-card-tint="rose" aria-pressed="false" aria-label="Rose tint" title="Rose">
                 <span class="swatch-dot sw-rose" aria-hidden="true"></span>
               </button>
-              <button type="button" class="swatch-btn swatch-sm" data-card-tint="obsidian" aria-pressed="false" aria-label="Obsidian tint" title="Obsidian">
-                <span class="swatch-dot sw-obsidian" aria-hidden="true"></span>
-              </button>
-              <button type="button" class="swatch-btn swatch-sm" data-card-tint="frost" aria-pressed="false" aria-label="Frost light tint" title="Frost (Light)">
-                <span class="swatch-dot sw-frost" aria-hidden="true"></span>
-              </button>
             </div>
             <div class="card-stage">
               <sky-clock
                 id="demo-glass"
                 variant="glass"
-                tint="emerald"
+                tint="auto"
                 storage-prefix="none"
                 manage-document="false"
                 default-cities="dubai-asia-dubai,london-europe-london,sydney-australia-sydney"

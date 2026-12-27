@@ -115,7 +115,7 @@ export function mountSkyClock(
 
   const uid = `sc${++instanceCounter}`;
   const isGlass = options.variant === 'glass';
-  const glassTint = isGlass ? (options.tint ?? 'emerald') : null;
+  const glassTint = isGlass ? (options.tint ?? 'auto') : null;
   const extraClasses = (options.className || '')
     .trim()
     .split(/\s+/)
@@ -276,7 +276,7 @@ export function mountSkyClock(
   }
 
   function syncSurfaceTheme(resolved: ResolvedTheme): void {
-    if (isGlass) return;
+    if (isGlass && glassTint !== 'auto' && glassTint !== 'clear') return;
     root.dataset.scTheme = resolved;
     popover.dataset.scTheme = resolved;
     hoverEl.dataset.scTheme = resolved;

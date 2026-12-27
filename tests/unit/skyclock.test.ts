@@ -163,7 +163,7 @@ describe('mountSkyClock & <sky-clock>', () => {
     expect(document.querySelectorAll('.sc-popover').length).toBe(0);
   });
 
-  it('applies default emerald tint, custom glass tints, and forwards className to portaled surfaces', () => {
+  it('applies default auto tint, syncs adaptive glass themes, supports fixed tints, and forwards className to portaled surfaces', () => {
     const host = document.createElement('div');
     document.body.appendChild(host);
 
@@ -171,6 +171,7 @@ describe('mountSkyClock & <sky-clock>', () => {
       storagePrefix: null,
       manageDocument: false,
       variant: 'glass',
+      defaultMode: 'light',
       className: 'custom-a custom-b',
     });
 
@@ -182,12 +183,31 @@ describe('mountSkyClock & <sky-clock>', () => {
     ];
 
     for (const s of surfaces) {
-      expect(s.dataset.scTint).toBe('emerald');
+      expect(s.dataset.scTint).toBe('auto');
+      expect(s.dataset.scTheme).toBe('light');
       expect(s.classList.contains('custom-a')).toBe(true);
       expect(s.classList.contains('custom-b')).toBe(true);
     }
 
+    ctrl.setMode('dark');
+    for (const s of surfaces) {
+      expect(s.dataset.scTheme).toBe('dark');
+    }
+
     ctrl.destroy();
+
+    const clearHost = document.createElement('div');
+    document.body.appendChild(clearHost);
+    const clearCtrl = mountSkyClock(clearHost, {
+      storagePrefix: null,
+      manageDocument: false,
+      variant: 'glass',
+      tint: 'clear',
+      defaultMode: 'dark',
+    });
+    expect(clearHost.querySelector<HTMLElement>('.sc-root')?.dataset.scTint).toBe('clear');
+    expect(clearHost.querySelector<HTMLElement>('.sc-root')?.dataset.scTheme).toBe('dark');
+    clearCtrl.destroy();
 
     const el = document.createElement('sky-clock') as SkyClockElement;
     el.setAttribute('variant', 'glass');
@@ -198,6 +218,7 @@ describe('mountSkyClock & <sky-clock>', () => {
     document.body.appendChild(el);
 
     expect(el.querySelector<HTMLElement>('.sc-root')?.dataset.scTint).toBe('ocean');
+    expect(el.querySelector<HTMLElement>('.sc-root')?.hasAttribute('data-sc-theme')).toBe(false);
     expect(document.querySelector<HTMLElement>('.sc-popover')?.dataset.scTint).toBe('ocean');
     expect(document.querySelector<HTMLElement>('.sc-hover')?.classList.contains('demo-accent-rose')).toBe(true);
 

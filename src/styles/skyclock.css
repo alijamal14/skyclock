@@ -1894,23 +1894,98 @@ sky-clock {
   vertical-align: -2px;
 }
 
-/* ---- Liquid Glass Variant ---- */
+/* ---- Liquid Glass Variant (iOS 26 / 26.1 Inspired) ---- */
+/* Base: Neutral light iOS Liquid Glass (default for tint="auto" in light mode and tint="frost") */
 .sc-root.sc-glass,
 .sc-popover.sc-glass,
 .sc-hover.sc-glass,
 .sc-status.sc-glass {
-  --sc-bg: #04120b;
+  --sc-bg: #f1f5f9;
+  --sc-surface: rgba(255, 255, 255, 0.65);
+  --sc-surface-2: rgba(255, 255, 255, 0.5);
+  --sc-surface-3: rgba(15, 23, 42, 0.07);
+  --sc-border: rgba(15, 23, 42, 0.12);
+  --sc-border-strong: rgba(15, 23, 42, 0.24);
+  --sc-text: #0f172a;
+  --sc-text-2: #334155;
+  --sc-text-3: #475569;
+  --sc-primary: #007aff;
+  --sc-primary-text: #0051b5;
+  --sc-primary-soft: rgba(0, 122, 255, 0.14);
+  --sc-violet: #7c3aed;
+  --sc-violet-text: #6d28d9;
+  --sc-violet-soft: rgba(124, 58, 237, 0.12);
+  --sc-warning: #d97706;
+  --sc-warning-text: #b45309;
+  --sc-danger-text: #b91c1c;
+  --sc-shadow-lg: 0 24px 60px -22px rgba(15, 23, 42, 0.26);
+  --sc-wm-ocean: #cfe7f6;
+  --sc-wm-ocean-2: #bcdcf0;
+  --sc-wm-land: #f7f2e7;
+  --sc-wm-border: #ddd2bc;
+  --sc-wm-grat: rgba(255, 255, 255, 0.6);
+  --sc-wm-edge: #b3d2e8;
+  --sc-wm-night: rgba(20, 28, 96, 0.155);
+  --sc-wm-label: #0f172a;
+  --sc-wm-halo: rgba(255, 255, 255, 0.92);
+  --sc-dn-day: #fff1c2;
+  --sc-dn-day-t: #92400e;
+  --sc-dn-tw: #ffdcd2;
+  --sc-dn-tw-t: #9a3412;
+  --sc-dn-night: #e0e7ff;
+  --sc-dn-night-t: #312e81;
+  --sc-glass-blur: 24px;
+  --sc-glass-sat: 1.85;
+  --sc-glass-bg-1: rgba(255, 255, 255, 0.72);
+  --sc-glass-bg-2: rgba(241, 245, 249, 0.8);
+  --sc-glass-glow-1: rgba(255, 255, 255, 0.55);
+  --sc-glass-glow-2: rgba(191, 219, 254, 0.24);
+  --sc-glass-arrow: rgba(250, 252, 255, 0.9);
+  --sc-glass-border: rgba(255, 255, 255, 0.72);
+  --sc-glass-border-hi: rgba(15, 23, 42, 0.12);
+  --sc-glass-border-outer: rgba(15, 23, 42, 0.1);
+  --sc-glass-rim-tl: rgba(255, 255, 255, 0.92);
+  --sc-glass-rim-br: rgba(15, 23, 42, 0.08);
+  --sc-glass-sheen: rgba(255, 255, 255, 0.92);
+  --sc-glass-sheen-btm: rgba(15, 23, 42, 0.05);
+  --sc-glass-card-1: rgba(255, 255, 255, 0.74);
+  --sc-glass-card-2: rgba(248, 250, 252, 0.54);
+  --sc-glass-card-sheen: rgba(255, 255, 255, 0.9);
+  --sc-glass-pill-bg: rgba(255, 255, 255, 0.92);
+  --sc-glass-pill-sheen: rgba(255, 255, 255, 1);
+  --sc-glass-btn-1: rgba(255, 255, 255, 0.8);
+  --sc-glass-btn-2: rgba(241, 245, 249, 0.64);
+  --sc-glass-btn-hover-1: rgba(255, 255, 255, 0.94);
+  --sc-glass-btn-hover-2: rgba(241, 245, 249, 0.82);
+  --sc-glass-btn-sheen: rgba(255, 255, 255, 0.95);
+}
+
+/* Shared dark surface tokens for branded dark glass tints */
+.sc-root.sc-glass[data-sc-tint="emerald"],
+.sc-popover.sc-glass[data-sc-tint="emerald"],
+.sc-hover.sc-glass[data-sc-tint="emerald"],
+.sc-status.sc-glass[data-sc-tint="emerald"],
+.sc-root.sc-glass[data-sc-tint="ocean"],
+.sc-popover.sc-glass[data-sc-tint="ocean"],
+.sc-hover.sc-glass[data-sc-tint="ocean"],
+.sc-status.sc-glass[data-sc-tint="ocean"],
+.sc-root.sc-glass[data-sc-tint="amethyst"],
+.sc-popover.sc-glass[data-sc-tint="amethyst"],
+.sc-hover.sc-glass[data-sc-tint="amethyst"],
+.sc-status.sc-glass[data-sc-tint="amethyst"],
+.sc-root.sc-glass[data-sc-tint="amber"],
+.sc-popover.sc-glass[data-sc-tint="amber"],
+.sc-hover.sc-glass[data-sc-tint="amber"],
+.sc-status.sc-glass[data-sc-tint="amber"],
+.sc-root.sc-glass[data-sc-tint="rose"],
+.sc-popover.sc-glass[data-sc-tint="rose"],
+.sc-hover.sc-glass[data-sc-tint="rose"],
+.sc-status.sc-glass[data-sc-tint="rose"] {
   --sc-surface: rgba(255, 255, 255, 0.07);
   --sc-surface-2: rgba(255, 255, 255, 0.055);
   --sc-surface-3: rgba(255, 255, 255, 0.1);
   --sc-border: rgba(255, 255, 255, 0.12);
   --sc-border-strong: rgba(255, 255, 255, 0.24);
-  --sc-text: #f0fdf4;
-  --sc-text-2: #c7e6d6;
-  --sc-text-3: #8fb8a3;
-  --sc-primary: #34d399;
-  --sc-primary-text: #6ee7b7;
-  --sc-primary-soft: rgba(52, 211, 153, 0.16);
   --sc-violet: #a78bfa;
   --sc-violet-text: #c4b5fd;
   --sc-violet-soft: rgba(139, 92, 246, 0.18);
@@ -1918,28 +1993,19 @@ sky-clock {
   --sc-warning-text: #fcd34d;
   --sc-danger-text: #fca5a5;
   --sc-shadow-lg: 0 30px 70px -24px rgba(0, 0, 0, 0.8);
-  --sc-wm-ocean: #0e2a36;
-  --sc-wm-ocean-2: #0a1f2a;
-  --sc-wm-land: #2d4a43;
-  --sc-wm-border: #436a5f;
   --sc-wm-grat: rgba(255, 255, 255, 0.07);
-  --sc-wm-edge: #1d3d3a;
   --sc-wm-night: rgba(1, 6, 10, 0.34);
-  --sc-wm-label: #eefdf5;
-  --sc-wm-halo: rgba(4, 18, 12, 0.88);
   --sc-dn-day: rgba(255, 196, 70, 0.18);
   --sc-dn-day-t: #ffd27a;
   --sc-dn-tw: rgba(255, 120, 90, 0.18);
   --sc-dn-tw-t: #ffab92;
   --sc-dn-night: rgba(120, 130, 255, 0.22);
   --sc-dn-night-t: #d4daff;
-  --sc-glass-bg-1: rgba(10, 38, 27, 0.78);
-  --sc-glass-bg-2: rgba(3, 16, 11, 0.86);
-  --sc-glass-glow-1: rgba(110, 231, 183, 0.14);
-  --sc-glass-glow-2: rgba(56, 189, 248, 0.1);
-  --sc-glass-arrow: rgba(10, 38, 27, 0.88);
   --sc-glass-border: rgba(255, 255, 255, 0.16);
   --sc-glass-border-hi: rgba(255, 255, 255, 0.14);
+  --sc-glass-border-outer: rgba(0, 0, 0, 0.45);
+  --sc-glass-rim-tl: rgba(255, 255, 255, 0.28);
+  --sc-glass-rim-br: rgba(255, 255, 255, 0.07);
   --sc-glass-sheen: rgba(255, 255, 255, 0.22);
   --sc-glass-sheen-btm: rgba(255, 255, 255, 0.04);
   --sc-glass-card-1: rgba(255, 255, 255, 0.09);
@@ -1952,6 +2018,198 @@ sky-clock {
   --sc-glass-btn-hover-1: rgba(255, 255, 255, 0.18);
   --sc-glass-btn-hover-2: rgba(255, 255, 255, 0.08);
   --sc-glass-btn-sheen: rgba(255, 255, 255, 0.18);
+}
+
+/* Neutral dark iOS Liquid Glass: explicit obsidian and adaptive auto in dark mode */
+.sc-root.sc-glass[data-sc-tint="obsidian"],
+.sc-popover.sc-glass[data-sc-tint="obsidian"],
+.sc-hover.sc-glass[data-sc-tint="obsidian"],
+.sc-status.sc-glass[data-sc-tint="obsidian"],
+.sc-root.sc-glass[data-sc-tint="auto"][data-sc-theme="dark"],
+.sc-popover.sc-glass[data-sc-tint="auto"][data-sc-theme="dark"],
+.sc-hover.sc-glass[data-sc-tint="auto"][data-sc-theme="dark"],
+.sc-status.sc-glass[data-sc-tint="auto"][data-sc-theme="dark"],
+[data-theme="dark"] .sc-root.sc-glass[data-sc-tint="auto"]:not([data-sc-theme="light"]),
+[data-theme="dark"] .sc-popover.sc-glass[data-sc-tint="auto"]:not([data-sc-theme="light"]),
+[data-theme="dark"] .sc-hover.sc-glass[data-sc-tint="auto"]:not([data-sc-theme="light"]),
+[data-theme="dark"] .sc-status.sc-glass[data-sc-tint="auto"]:not([data-sc-theme="light"]),
+.dark .sc-root.sc-glass[data-sc-tint="auto"]:not([data-sc-theme="light"]),
+.dark .sc-popover.sc-glass[data-sc-tint="auto"]:not([data-sc-theme="light"]),
+.dark .sc-hover.sc-glass[data-sc-tint="auto"]:not([data-sc-theme="light"]),
+.dark .sc-status.sc-glass[data-sc-tint="auto"]:not([data-sc-theme="light"]) {
+  --sc-bg: #121318;
+  --sc-surface: rgba(255, 255, 255, 0.08);
+  --sc-surface-2: rgba(255, 255, 255, 0.06);
+  --sc-surface-3: rgba(255, 255, 255, 0.11);
+  --sc-border: rgba(255, 255, 255, 0.13);
+  --sc-border-strong: rgba(255, 255, 255, 0.25);
+  --sc-text: #f5f5f7;
+  --sc-text-2: #d1d5db;
+  --sc-text-3: #a1a1aa;
+  --sc-primary: #3b9eff;
+  --sc-primary-text: #7cc0ff;
+  --sc-primary-soft: rgba(59, 158, 255, 0.18);
+  --sc-violet: #a78bfa;
+  --sc-violet-text: #c4b5fd;
+  --sc-violet-soft: rgba(139, 92, 246, 0.18);
+  --sc-warning: #fbbf24;
+  --sc-warning-text: #fcd34d;
+  --sc-danger-text: #fca5a5;
+  --sc-shadow-lg: 0 30px 70px -24px rgba(0, 0, 0, 0.78);
+  --sc-wm-ocean: #1b2230;
+  --sc-wm-ocean-2: #121722;
+  --sc-wm-land: #3f4654;
+  --sc-wm-border: #596170;
+  --sc-wm-grat: rgba(255, 255, 255, 0.07);
+  --sc-wm-edge: #2a3140;
+  --sc-wm-night: rgba(1, 6, 10, 0.34);
+  --sc-wm-label: #f5f5f7;
+  --sc-wm-halo: rgba(12, 13, 18, 0.88);
+  --sc-dn-day: rgba(255, 196, 70, 0.18);
+  --sc-dn-day-t: #ffd27a;
+  --sc-dn-tw: rgba(255, 120, 90, 0.18);
+  --sc-dn-tw-t: #ffab92;
+  --sc-dn-night: rgba(120, 130, 255, 0.22);
+  --sc-dn-night-t: #d4daff;
+  --sc-glass-bg-1: rgba(28, 30, 38, 0.68);
+  --sc-glass-bg-2: rgba(14, 15, 20, 0.78);
+  --sc-glass-glow-1: rgba(255, 255, 255, 0.11);
+  --sc-glass-glow-2: rgba(148, 163, 184, 0.08);
+  --sc-glass-arrow: rgba(24, 26, 34, 0.9);
+  --sc-glass-border: rgba(255, 255, 255, 0.16);
+  --sc-glass-border-hi: rgba(255, 255, 255, 0.14);
+  --sc-glass-border-outer: rgba(0, 0, 0, 0.45);
+  --sc-glass-rim-tl: rgba(255, 255, 255, 0.28);
+  --sc-glass-rim-br: rgba(255, 255, 255, 0.07);
+  --sc-glass-sheen: rgba(255, 255, 255, 0.22);
+  --sc-glass-sheen-btm: rgba(255, 255, 255, 0.04);
+  --sc-glass-card-1: rgba(255, 255, 255, 0.1);
+  --sc-glass-card-2: rgba(255, 255, 255, 0.04);
+  --sc-glass-card-sheen: rgba(255, 255, 255, 0.14);
+  --sc-glass-pill-bg: rgba(255, 255, 255, 0.17);
+  --sc-glass-pill-sheen: rgba(255, 255, 255, 0.26);
+  --sc-glass-btn-1: rgba(255, 255, 255, 0.13);
+  --sc-glass-btn-2: rgba(255, 255, 255, 0.05);
+  --sc-glass-btn-hover-1: rgba(255, 255, 255, 0.2);
+  --sc-glass-btn-hover-2: rgba(255, 255, 255, 0.09);
+  --sc-glass-btn-sheen: rgba(255, 255, 255, 0.22);
+}
+
+/* iOS 26.1 Clear Glass (high translucency for vivid/media backdrops) */
+.sc-root.sc-glass[data-sc-tint="clear"],
+.sc-popover.sc-glass[data-sc-tint="clear"],
+.sc-hover.sc-glass[data-sc-tint="clear"],
+.sc-status.sc-glass[data-sc-tint="clear"] {
+  --sc-glass-blur: 14px;
+  --sc-glass-sat: 2.1;
+  --sc-glass-bg-1: rgba(255, 255, 255, 0.54);
+  --sc-glass-bg-2: rgba(248, 250, 252, 0.62);
+  --sc-glass-glow-1: rgba(255, 255, 255, 0.48);
+  --sc-glass-glow-2: rgba(186, 230, 253, 0.22);
+  --sc-glass-arrow: rgba(255, 255, 255, 0.78);
+  --sc-glass-border: rgba(255, 255, 255, 0.68);
+  --sc-glass-card-1: rgba(255, 255, 255, 0.66);
+  --sc-glass-card-2: rgba(255, 255, 255, 0.5);
+  --sc-glass-btn-1: rgba(255, 255, 255, 0.64);
+  --sc-glass-btn-2: rgba(255, 255, 255, 0.46);
+  --sc-glass-btn-hover-1: rgba(255, 255, 255, 0.76);
+  --sc-glass-btn-hover-2: rgba(255, 255, 255, 0.56);
+}
+
+.sc-root.sc-glass[data-sc-tint="clear"][data-sc-theme="dark"],
+.sc-popover.sc-glass[data-sc-tint="clear"][data-sc-theme="dark"],
+.sc-hover.sc-glass[data-sc-tint="clear"][data-sc-theme="dark"],
+.sc-status.sc-glass[data-sc-tint="clear"][data-sc-theme="dark"],
+[data-theme="dark"] .sc-root.sc-glass[data-sc-tint="clear"]:not([data-sc-theme="light"]),
+[data-theme="dark"] .sc-popover.sc-glass[data-sc-tint="clear"]:not([data-sc-theme="light"]),
+[data-theme="dark"] .sc-hover.sc-glass[data-sc-tint="clear"]:not([data-sc-theme="light"]),
+[data-theme="dark"] .sc-status.sc-glass[data-sc-tint="clear"]:not([data-sc-theme="light"]),
+.dark .sc-root.sc-glass[data-sc-tint="clear"]:not([data-sc-theme="light"]),
+.dark .sc-popover.sc-glass[data-sc-tint="clear"]:not([data-sc-theme="light"]),
+.dark .sc-hover.sc-glass[data-sc-tint="clear"]:not([data-sc-theme="light"]),
+.dark .sc-status.sc-glass[data-sc-tint="clear"]:not([data-sc-theme="light"]) {
+  --sc-bg: #0e1017;
+  --sc-surface: rgba(255, 255, 255, 0.08);
+  --sc-surface-2: rgba(255, 255, 255, 0.05);
+  --sc-surface-3: rgba(255, 255, 255, 0.12);
+  --sc-border: rgba(255, 255, 255, 0.15);
+  --sc-border-strong: rgba(255, 255, 255, 0.28);
+  --sc-text: #f8fafc;
+  --sc-text-2: #e2e8f0;
+  --sc-text-3: #b6c2d2;
+  --sc-primary: #3b9eff;
+  --sc-primary-text: #7cc0ff;
+  --sc-primary-soft: rgba(59, 158, 255, 0.2);
+  --sc-violet: #a78bfa;
+  --sc-violet-text: #c4b5fd;
+  --sc-violet-soft: rgba(139, 92, 246, 0.2);
+  --sc-warning: #fbbf24;
+  --sc-warning-text: #fcd34d;
+  --sc-danger-text: #fca5a5;
+  --sc-shadow-lg: 0 30px 70px -24px rgba(0, 0, 0, 0.72);
+  --sc-wm-ocean: #1b2230;
+  --sc-wm-ocean-2: #121722;
+  --sc-wm-land: #3f4654;
+  --sc-wm-border: #596170;
+  --sc-wm-grat: rgba(255, 255, 255, 0.07);
+  --sc-wm-edge: #2a3140;
+  --sc-wm-night: rgba(1, 6, 10, 0.34);
+  --sc-wm-label: #f8fafc;
+  --sc-wm-halo: rgba(10, 12, 18, 0.88);
+  --sc-dn-day: rgba(255, 196, 70, 0.2);
+  --sc-dn-day-t: #ffd27a;
+  --sc-dn-tw: rgba(255, 120, 90, 0.2);
+  --sc-dn-tw-t: #ffab92;
+  --sc-dn-night: rgba(120, 130, 255, 0.24);
+  --sc-dn-night-t: #d4daff;
+  --sc-glass-blur: 14px;
+  --sc-glass-sat: 2.1;
+  --sc-glass-bg-1: rgba(18, 20, 28, 0.48);
+  --sc-glass-bg-2: rgba(10, 12, 18, 0.58);
+  --sc-glass-glow-1: rgba(255, 255, 255, 0.14);
+  --sc-glass-glow-2: rgba(125, 211, 252, 0.1);
+  --sc-glass-arrow: rgba(18, 20, 28, 0.8);
+  --sc-glass-border: rgba(255, 255, 255, 0.2);
+  --sc-glass-border-hi: rgba(255, 255, 255, 0.16);
+  --sc-glass-border-outer: rgba(0, 0, 0, 0.42);
+  --sc-glass-rim-tl: rgba(255, 255, 255, 0.34);
+  --sc-glass-rim-br: rgba(255, 255, 255, 0.08);
+  --sc-glass-card-1: rgba(255, 255, 255, 0.08);
+  --sc-glass-card-2: rgba(255, 255, 255, 0.03);
+  --sc-glass-card-sheen: rgba(255, 255, 255, 0.14);
+  --sc-glass-pill-bg: rgba(255, 255, 255, 0.18);
+  --sc-glass-pill-sheen: rgba(255, 255, 255, 0.28);
+  --sc-glass-btn-1: rgba(255, 255, 255, 0.12);
+  --sc-glass-btn-2: rgba(255, 255, 255, 0.04);
+  --sc-glass-btn-hover-1: rgba(255, 255, 255, 0.2);
+  --sc-glass-btn-hover-2: rgba(255, 255, 255, 0.08);
+  --sc-glass-btn-sheen: rgba(255, 255, 255, 0.26);
+}
+
+/* Branded dark glass palettes */
+.sc-root.sc-glass[data-sc-tint="emerald"],
+.sc-popover.sc-glass[data-sc-tint="emerald"],
+.sc-hover.sc-glass[data-sc-tint="emerald"],
+.sc-status.sc-glass[data-sc-tint="emerald"] {
+  --sc-bg: #04120b;
+  --sc-text: #f0fdf4;
+  --sc-text-2: #c7e6d6;
+  --sc-text-3: #8fb8a3;
+  --sc-primary: #34d399;
+  --sc-primary-text: #6ee7b7;
+  --sc-primary-soft: rgba(52, 211, 153, 0.16);
+  --sc-wm-ocean: #0e2a36;
+  --sc-wm-ocean-2: #0a1f2a;
+  --sc-wm-land: #2d4a43;
+  --sc-wm-border: #436a5f;
+  --sc-wm-edge: #1d3d3a;
+  --sc-wm-label: #eefdf5;
+  --sc-wm-halo: rgba(4, 18, 12, 0.88);
+  --sc-glass-bg-1: rgba(10, 38, 27, 0.78);
+  --sc-glass-bg-2: rgba(3, 16, 11, 0.86);
+  --sc-glass-glow-1: rgba(110, 231, 183, 0.14);
+  --sc-glass-glow-2: rgba(56, 189, 248, 0.1);
+  --sc-glass-arrow: rgba(10, 38, 27, 0.88);
 }
 
 .sc-root.sc-glass[data-sc-tint="ocean"],
@@ -2054,90 +2312,7 @@ sky-clock {
   --sc-glass-arrow: rgba(46, 15, 28, 0.92);
 }
 
-.sc-root.sc-glass[data-sc-tint="obsidian"],
-.sc-popover.sc-glass[data-sc-tint="obsidian"],
-.sc-hover.sc-glass[data-sc-tint="obsidian"],
-.sc-status.sc-glass[data-sc-tint="obsidian"] {
-  --sc-bg: #0a0a0d;
-  --sc-text: #f4f4f5;
-  --sc-text-2: #d4d4d8;
-  --sc-text-3: #a1a1aa;
-  --sc-primary: #93c5fd;
-  --sc-primary-text: #bfdbfe;
-  --sc-primary-soft: rgba(147, 197, 253, 0.16);
-  --sc-wm-ocean: #1b2230;
-  --sc-wm-ocean-2: #121722;
-  --sc-wm-land: #3f4654;
-  --sc-wm-border: #596170;
-  --sc-wm-edge: #2a3140;
-  --sc-wm-label: #f4f4f5;
-  --sc-wm-halo: rgba(10, 10, 13, 0.88);
-  --sc-glass-bg-1: rgba(24, 24, 30, 0.8);
-  --sc-glass-bg-2: rgba(10, 10, 14, 0.88);
-  --sc-glass-glow-1: rgba(255, 255, 255, 0.08);
-  --sc-glass-glow-2: rgba(148, 163, 184, 0.09);
-  --sc-glass-arrow: rgba(24, 24, 30, 0.9);
-}
-
-.sc-root.sc-glass[data-sc-tint="frost"],
-.sc-popover.sc-glass[data-sc-tint="frost"],
-.sc-hover.sc-glass[data-sc-tint="frost"],
-.sc-status.sc-glass[data-sc-tint="frost"] {
-  --sc-bg: #f1f5f9;
-  --sc-surface: rgba(255, 255, 255, 0.65);
-  --sc-surface-2: rgba(255, 255, 255, 0.5);
-  --sc-surface-3: rgba(15, 23, 42, 0.07);
-  --sc-border: rgba(15, 23, 42, 0.12);
-  --sc-border-strong: rgba(15, 23, 42, 0.24);
-  --sc-text: #0f172a;
-  --sc-text-2: #334155;
-  --sc-text-3: #475569;
-  --sc-primary: #2563eb;
-  --sc-primary-text: #1d4ed8;
-  --sc-primary-soft: rgba(37, 99, 235, 0.14);
-  --sc-violet: #7c3aed;
-  --sc-violet-text: #6d28d9;
-  --sc-violet-soft: rgba(124, 58, 237, 0.12);
-  --sc-warning: #d97706;
-  --sc-warning-text: #b45309;
-  --sc-danger-text: #b91c1c;
-  --sc-shadow-lg: 0 24px 60px -22px rgba(15, 23, 42, 0.28);
-  --sc-wm-ocean: #cfe7f6;
-  --sc-wm-ocean-2: #bcdcf0;
-  --sc-wm-land: #f7f2e7;
-  --sc-wm-border: #ddd2bc;
-  --sc-wm-grat: rgba(255, 255, 255, 0.6);
-  --sc-wm-edge: #b3d2e8;
-  --sc-wm-night: rgba(20, 28, 96, 0.155);
-  --sc-wm-label: #0f172a;
-  --sc-wm-halo: rgba(255, 255, 255, 0.92);
-  --sc-dn-day: #fff1c2;
-  --sc-dn-day-t: #92400e;
-  --sc-dn-tw: #ffdcd2;
-  --sc-dn-tw-t: #9a3412;
-  --sc-dn-night: #e0e7ff;
-  --sc-dn-night-t: #312e81;
-  --sc-glass-bg-1: rgba(255, 255, 255, 0.78);
-  --sc-glass-bg-2: rgba(241, 245, 249, 0.88);
-  --sc-glass-glow-1: rgba(191, 219, 254, 0.35);
-  --sc-glass-glow-2: rgba(224, 231, 255, 0.28);
-  --sc-glass-arrow: rgba(255, 255, 255, 0.9);
-  --sc-glass-border: rgba(255, 255, 255, 0.75);
-  --sc-glass-border-hi: rgba(15, 23, 42, 0.12);
-  --sc-glass-sheen: rgba(255, 255, 255, 0.9);
-  --sc-glass-sheen-btm: rgba(15, 23, 42, 0.05);
-  --sc-glass-card-1: rgba(255, 255, 255, 0.76);
-  --sc-glass-card-2: rgba(248, 250, 252, 0.56);
-  --sc-glass-card-sheen: rgba(255, 255, 255, 0.9);
-  --sc-glass-pill-bg: rgba(255, 255, 255, 0.92);
-  --sc-glass-pill-sheen: rgba(255, 255, 255, 1);
-  --sc-glass-btn-1: rgba(255, 255, 255, 0.82);
-  --sc-glass-btn-2: rgba(241, 245, 249, 0.68);
-  --sc-glass-btn-hover-1: rgba(255, 255, 255, 0.94);
-  --sc-glass-btn-hover-2: rgba(241, 245, 249, 0.84);
-  --sc-glass-btn-sheen: rgba(255, 255, 255, 0.95);
-}
-
+/* Specular Fresnel bezel rim & concentric iOS capsule geometry */
 .sc-hover.sc-glass::before {
   background: var(--sc-glass-arrow);
   border-color: var(--sc-glass-border);
@@ -2150,19 +2325,22 @@ sky-clock {
     radial-gradient(120% 60% at 0% 0%, var(--sc-glass-glow-1), transparent 60%),
     radial-gradient(90% 50% at 100% 100%, var(--sc-glass-glow-2), transparent 60%),
     linear-gradient(160deg, var(--sc-glass-bg-1), var(--sc-glass-bg-2));
-  -webkit-backdrop-filter: blur(26px) saturate(1.7);
-  backdrop-filter: blur(26px) saturate(1.7);
+  -webkit-backdrop-filter: blur(var(--sc-glass-blur)) saturate(var(--sc-glass-sat));
+  backdrop-filter: blur(var(--sc-glass-blur)) saturate(var(--sc-glass-sat));
   border: 1px solid var(--sc-glass-border);
   box-shadow:
-    inset 0 1px 0 var(--sc-glass-sheen),
-    inset 0 -1px 0 var(--sc-glass-sheen-btm),
+    inset 0 1px 0 var(--sc-glass-rim-tl),
+    inset 1px 0 0 var(--sc-glass-rim-tl),
+    inset 0 -1px 0 var(--sc-glass-rim-br),
+    inset -1px 0 0 var(--sc-glass-rim-br),
+    0 0 0 0.5px var(--sc-glass-border-outer),
     var(--sc-shadow-lg);
 }
 
 .sc-popover.sc-glass {
   width: min(468px, calc(100vw - 24px));
   padding: 12px;
-  border-radius: 22px;
+  border-radius: 24px;
 }
 
 .sc-glass .sc-tl,
@@ -2171,6 +2349,24 @@ sky-clock {
 .sc-glass .sc-seg {
   background: linear-gradient(180deg, var(--sc-glass-card-1), var(--sc-glass-card-2));
   box-shadow: inset 0 1px 0 var(--sc-glass-card-sheen);
+}
+
+.sc-glass .sc-tl,
+.sc-glass .sc-pill,
+.sc-glass .sc-tab,
+.sc-glass .sc-seg,
+.sc-glass .sc-seg button {
+  border-radius: 999px;
+}
+
+.sc-glass .sc-stage,
+.sc-glass .sc-wm-wrap {
+  border-radius: 16px;
+}
+
+.sc-glass .sc-facts > div,
+.sc-glass .sc-mode {
+  border-radius: 14px;
 }
 
 .sc-glass .sc-pill {
@@ -2202,20 +2398,33 @@ sky-clock {
 }
 
 .sc-root.sc-glass .sc-btn {
+  border-radius: 999px;
+  padding: 3px 14px 3px 4px;
   border-color: var(--sc-glass-border-hi);
   background: linear-gradient(180deg, var(--sc-glass-btn-1), var(--sc-glass-btn-2));
-  box-shadow: inset 0 1px 0 var(--sc-glass-btn-sheen);
+  box-shadow:
+    inset 0 1px 0 var(--sc-glass-rim-tl),
+    inset 0 -1px 0 var(--sc-glass-rim-br),
+    0 1px 3px rgba(0, 0, 0, 0.08);
+}
+
+.sc-root.sc-glass .sc-mini {
+  border-radius: 999px;
 }
 
 .sc-root.sc-glass .sc-btn:hover {
   background: linear-gradient(180deg, var(--sc-glass-btn-hover-1), var(--sc-glass-btn-hover-2));
 }
 
+.sc-root.sc-glass .sc-btn:active {
+  transform: scale(0.985);
+}
+
 .sc-root.sc-glass .sc-btn[aria-expanded="true"] {
   border-color: color-mix(in srgb, var(--sc-primary) 65%, var(--sc-glass-border-hi));
   box-shadow:
     0 0 0 3px color-mix(in srgb, var(--sc-primary) 22%, transparent),
-    inset 0 1px 0 var(--sc-glass-btn-sheen);
+    inset 0 1px 0 var(--sc-glass-rim-tl);
 }
 
 /* ---- Responsive & Reduced Motion ---- */
@@ -2268,6 +2477,33 @@ sky-clock {
   .sc-wm-leg {
     top: 8px;
     bottom: auto;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .sc-popover.sc-glass,
+  .sc-hover,
+  .sc-hover.sc-glass,
+  .sc-status.sc-glass:not(:empty),
+  .sc-root.sc-glass .sc-btn {
+    background: var(--sc-bg);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    border-color: var(--sc-border-strong);
+  }
+}
+
+@media (prefers-contrast: more) {
+  .sc-popover.sc-glass,
+  .sc-hover,
+  .sc-hover.sc-glass,
+  .sc-status.sc-glass:not(:empty),
+  .sc-root.sc-glass .sc-btn {
+    background: var(--sc-bg);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    border: 2px solid var(--sc-text);
+    box-shadow: none;
   }
 }
 

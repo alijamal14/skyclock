@@ -102,6 +102,8 @@ test.describe('SkyClock interactive playground E2E', () => {
     await pop.locator('[data-theme-mode="dark"]').click();
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
     await expect(page.locator('html')).toHaveClass(/\bdark\b/);
+    await expect(page.locator('#demo-glass .sc-root')).toHaveAttribute('data-sc-theme', 'dark');
+    await expect(page.locator('#playground-clock .sc-root')).toHaveAttribute('data-sc-theme', 'dark');
     await scrubber.fill('750');
     await scrubber.dispatchEvent('input');
     await pop.screenshot({ path: resolve(SHOTS_DIR, 'sky-dark.png'), animations: 'disabled' });
@@ -148,7 +150,14 @@ test.describe('SkyClock interactive playground E2E', () => {
     await glassPop.screenshot({ path: resolve(SHOTS_DIR, 'sky-glass.png'), animations: 'disabled' });
     await page.keyboard.press('Escape');
 
-    // Interactive playground controls: switch glass tints, 24h format, and world-clock toggle
+    // Interactive playground controls: starts on adaptive iOS "auto", switch to clear/ocean/frost, 24h, and world-clock toggle
+    await expect(page.locator('#playground-clock .sc-root')).toHaveAttribute('data-sc-tint', 'auto');
+    await expect(page.locator('#pg-code-out')).toHaveText('<sky-clock variant="glass"></sky-clock>');
+
+    await page.locator('[data-pg-tint="clear"]').click();
+    await expect(page.locator('#playground-clock .sc-root')).toHaveAttribute('data-sc-tint', 'clear');
+    await expect(page.locator('#pg-code-out')).toContainText('tint="clear"');
+
     await page.locator('[data-pg-tint="ocean"]').click();
     await expect(page.locator('#playground-clock .sc-root')).toHaveAttribute('data-sc-tint', 'ocean');
     await expect(page.locator('#pg-code-out')).toContainText('tint="ocean"');
