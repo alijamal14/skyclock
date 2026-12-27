@@ -44,6 +44,7 @@
           <span class="brand-ver">v1.0</span>
         </a>
         <nav class="nav" aria-label="Primary">
+          <a href="#playground">Playground</a>
           <a href="#variants">Variants</a>
           <a href="#quickstart">Quick Start</a>
           <a href="https://github.com/alijamal14/skyclock" target="_blank" rel="noreferrer">GitHub</a>
@@ -77,6 +78,156 @@
         </div>
       </section>
 
+      <section id="playground" class="section">
+        <div class="section-head">
+          <h2>Interactive Playground</h2>
+          <p>
+            Switch between adaptive light/dark and 7 Liquid Glass color palettes, adjust widget options,
+            and copy the generated HTML or JavaScript snippet.
+          </p>
+        </div>
+
+        <div class="playground-grid">
+          <div class="pg-controls">
+            <div class="ctrl-group">
+              <h3>Variant</h3>
+              <div class="seg-ctrl" role="group" aria-label="Widget variant">
+                <button type="button" data-pg-variant="glass" aria-pressed="true">Liquid Glass</button>
+                <button type="button" data-pg-variant="default" aria-pressed="false">Adaptive</button>
+              </div>
+            </div>
+
+            <div class="ctrl-group" id="pg-glass-tints-group">
+              <h3>Glass Tint <span class="ctrl-val" id="pg-tint-label">emerald</span></h3>
+              <div class="swatch-row" role="group" aria-label="Glass color tint">
+                <button type="button" class="swatch-btn" data-pg-tint="emerald" aria-pressed="true" aria-label="Emerald glass tint" title="Emerald">
+                  <span class="swatch-dot sw-emerald" aria-hidden="true"></span>
+                </button>
+                <button type="button" class="swatch-btn" data-pg-tint="ocean" aria-pressed="false" aria-label="Ocean glass tint" title="Ocean">
+                  <span class="swatch-dot sw-ocean" aria-hidden="true"></span>
+                </button>
+                <button type="button" class="swatch-btn" data-pg-tint="amethyst" aria-pressed="false" aria-label="Amethyst glass tint" title="Amethyst">
+                  <span class="swatch-dot sw-amethyst" aria-hidden="true"></span>
+                </button>
+                <button type="button" class="swatch-btn" data-pg-tint="amber" aria-pressed="false" aria-label="Amber glass tint" title="Amber">
+                  <span class="swatch-dot sw-amber" aria-hidden="true"></span>
+                </button>
+                <button type="button" class="swatch-btn" data-pg-tint="rose" aria-pressed="false" aria-label="Rose glass tint" title="Rose">
+                  <span class="swatch-dot sw-rose" aria-hidden="true"></span>
+                </button>
+                <button type="button" class="swatch-btn" data-pg-tint="obsidian" aria-pressed="false" aria-label="Obsidian glass tint" title="Obsidian">
+                  <span class="swatch-dot sw-obsidian" aria-hidden="true"></span>
+                </button>
+                <button type="button" class="swatch-btn" data-pg-tint="frost" aria-pressed="false" aria-label="Frost light glass tint" title="Frost (Light)">
+                  <span class="swatch-dot sw-frost" aria-hidden="true"></span>
+                </button>
+              </div>
+            </div>
+
+            <div class="ctrl-group" id="pg-default-accents-group" hidden>
+              <h3>Accent Color <span class="ctrl-val" id="pg-accent-label">blue</span></h3>
+              <div class="swatch-row" role="group" aria-label="Adaptive accent color">
+                <button type="button" class="swatch-btn" data-pg-accent="blue" aria-pressed="true" aria-label="Blue accent" title="Blue">
+                  <span class="swatch-dot sw-blue" aria-hidden="true"></span>
+                </button>
+                <button type="button" class="swatch-btn" data-pg-accent="emerald" aria-pressed="false" aria-label="Emerald accent" title="Emerald">
+                  <span class="swatch-dot sw-emerald" aria-hidden="true"></span>
+                </button>
+                <button type="button" class="swatch-btn" data-pg-accent="violet" aria-pressed="false" aria-label="Violet accent" title="Violet">
+                  <span class="swatch-dot sw-amethyst" aria-hidden="true"></span>
+                </button>
+                <button type="button" class="swatch-btn" data-pg-accent="amber" aria-pressed="false" aria-label="Amber accent" title="Amber">
+                  <span class="swatch-dot sw-amber" aria-hidden="true"></span>
+                </button>
+                <button type="button" class="swatch-btn" data-pg-accent="rose" aria-pressed="false" aria-label="Rose accent" title="Rose">
+                  <span class="swatch-dot sw-rose" aria-hidden="true"></span>
+                </button>
+              </div>
+            </div>
+
+            <div class="ctrl-group">
+              <h3>Stage Backdrop</h3>
+              <div class="seg-ctrl seg-wrap" role="group" aria-label="Preview backdrop">
+                <button type="button" data-pg-backdrop="auto" aria-pressed="true">Auto</button>
+                <button type="button" data-pg-backdrop="aurora" aria-pressed="false">Aurora</button>
+                <button type="button" data-pg-backdrop="sunset" aria-pressed="false">Sunset</button>
+                <button type="button" data-pg-backdrop="mesh" aria-pressed="false">Mesh</button>
+                <button type="button" data-pg-backdrop="daylight" aria-pressed="false">Daylight</button>
+              </div>
+            </div>
+
+            <div class="ctrl-group">
+              <h3>Clock Format &amp; Alignment</h3>
+              <div class="ctrl-split">
+                <div class="seg-ctrl" role="group" aria-label="Clock format">
+                  <button type="button" data-pg-fmt="12" aria-pressed="true">12h</button>
+                  <button type="button" data-pg-fmt="24" aria-pressed="false">24h</button>
+                </div>
+                <div class="seg-ctrl" role="group" aria-label="Popover alignment">
+                  <button type="button" data-pg-align="auto" aria-pressed="true">Auto</button>
+                  <button type="button" data-pg-align="left" aria-pressed="false">Left</button>
+                  <button type="button" data-pg-align="right" aria-pressed="false">Right</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="ctrl-group">
+              <h3>Features</h3>
+              <div class="toggle-grid">
+                <label class="toggle-pill">
+                  <input type="checkbox" id="pg-world-clock" checked />
+                  <span>World clock tab</span>
+                </label>
+                <label class="toggle-pill" id="pg-world-map-label">
+                  <input type="checkbox" id="pg-world-map" checked />
+                  <span>Day/night map</span>
+                </label>
+                <label class="toggle-pill">
+                  <input type="checkbox" id="pg-follow" />
+                  <span>Custom "Follow" card</span>
+                </label>
+                <label class="toggle-pill">
+                  <input type="checkbox" id="pg-geo" checked />
+                  <span>Geolocation button</span>
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <div class="pg-output">
+            <div class="preview-stage" id="pg-stage" data-backdrop="auto" data-variant="glass" data-tint="emerald">
+              <div class="preview-widget">
+                <sky-clock
+                  id="playground-clock"
+                  variant="glass"
+                  tint="emerald"
+                  storage-prefix="none"
+                  manage-document="false"
+                  default-cities="london-europe-london,new-york-america-new-york,tokyo-asia-tokyo"
+                ></sky-clock>
+              </div>
+              <div class="preview-actions">
+                <button type="button" class="stage-btn" id="pg-open-sky">Open Sky</button>
+                <button type="button" class="stage-btn" id="pg-open-world">Open World Map</button>
+                <button type="button" class="stage-btn" id="pg-reset">Reset</button>
+              </div>
+            </div>
+
+            <div class="code-preview">
+              <div class="code-preview-head">
+                <div class="seg-ctrl seg-sm" role="group" aria-label="Code snippet format">
+                  <button type="button" data-pg-code="html" aria-pressed="true">Web Component</button>
+                  <button type="button" data-pg-code="js" aria-pressed="false">JS API</button>
+                </div>
+                <button type="button" class="copy-btn" id="pg-copy">Copy</button>
+              </div>
+              <pre><code id="pg-code-out"></code></pre>
+              <span class="sc-sr-only" id="pg-copy-status" aria-live="polite"></span>
+            </div>
+          </div>
+        </div>
+      </section>
+
       <section id="variants" class="section">
         <div class="section-head">
           <h2>Interactive Variants</h2>
@@ -106,19 +257,43 @@
             </div>
           </article>
 
-          <article class="card card-dark">
+          <article class="card card-dark" id="card-glass" data-tint="emerald">
             <div class="card-head">
               <h3>Liquid Glass</h3>
-              <span class="tag tag-glass">variant="glass"</span>
+              <span class="tag tag-glass" id="card-glass-tag">tint="emerald"</span>
             </div>
             <p>
-              Dark translucent styling for dashboards, kiosks, TV boards, and floating toolbars. Stays dark
-              regardless of page theme.
+              Translucent glass styling in 7 color palettes, including light <code>frost</code>. Works on
+              dashboards, kiosks, TV boards, and floating toolbars.
             </p>
+            <div class="card-swatches" role="group" aria-label="Liquid Glass card tint">
+              <button type="button" class="swatch-btn swatch-sm" data-card-tint="emerald" aria-pressed="true" aria-label="Emerald tint" title="Emerald">
+                <span class="swatch-dot sw-emerald" aria-hidden="true"></span>
+              </button>
+              <button type="button" class="swatch-btn swatch-sm" data-card-tint="ocean" aria-pressed="false" aria-label="Ocean tint" title="Ocean">
+                <span class="swatch-dot sw-ocean" aria-hidden="true"></span>
+              </button>
+              <button type="button" class="swatch-btn swatch-sm" data-card-tint="amethyst" aria-pressed="false" aria-label="Amethyst tint" title="Amethyst">
+                <span class="swatch-dot sw-amethyst" aria-hidden="true"></span>
+              </button>
+              <button type="button" class="swatch-btn swatch-sm" data-card-tint="amber" aria-pressed="false" aria-label="Amber tint" title="Amber">
+                <span class="swatch-dot sw-amber" aria-hidden="true"></span>
+              </button>
+              <button type="button" class="swatch-btn swatch-sm" data-card-tint="rose" aria-pressed="false" aria-label="Rose tint" title="Rose">
+                <span class="swatch-dot sw-rose" aria-hidden="true"></span>
+              </button>
+              <button type="button" class="swatch-btn swatch-sm" data-card-tint="obsidian" aria-pressed="false" aria-label="Obsidian tint" title="Obsidian">
+                <span class="swatch-dot sw-obsidian" aria-hidden="true"></span>
+              </button>
+              <button type="button" class="swatch-btn swatch-sm" data-card-tint="frost" aria-pressed="false" aria-label="Frost light tint" title="Frost (Light)">
+                <span class="swatch-dot sw-frost" aria-hidden="true"></span>
+              </button>
+            </div>
             <div class="card-stage">
               <sky-clock
                 id="demo-glass"
                 variant="glass"
+                tint="emerald"
                 storage-prefix="none"
                 manage-document="false"
                 default-cities="dubai-asia-dubai,london-europe-london,sydney-australia-sydney"

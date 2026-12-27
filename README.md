@@ -21,7 +21,7 @@ Sky-based theme switcher (`System`, `Light`, `Dark`, `Dynamic` sunrise/sunset) a
 - **Theme modes:** `System` (OS preference), `Light`, `Dark`, `Dynamic` (switches automatically at local sunrise and sunset), plus an optional custom `follow` mode for apps that have a workspace or server default. Uses the View Transitions API when available and keeps `data-theme="dark|light"` and `.dark` in sync.
 - **World clock & day/night map:** Lazy-loaded Natural Earth SVG map showing the solar terminator, civil/nautical/astronomical twilight bands, sub-solar and sub-lunar points, night-side city lights, and hover-linked pins. Includes a ±12h meeting-planner time shift slider, rolling odometer digits, and search across 85+ cities plus all IANA time zones.
 - **Hover card:** Hovering or focusing the button shows the full date, live seconds, up to 6 pinned world clocks, and the countdown to the next sunrise or sunset.
-- **Liquid glass variant:** Optional `variant="glass"` dark translucent theme for dashboards, kiosks, TV displays, and floating toolbars.
+- **Liquid glass variant:** Optional `variant="glass"` preset with 7 built-in color palettes (`emerald`, `ocean`, `amethyst`, `amber`, `rose`, `obsidian`, and light `frost`) for dashboards, kiosks, TV displays, and floating toolbars.
 - **Local-only:** Everything runs in the browser with no backend, API keys, or external requests. Optional geolocation rounds coordinates to ~10 km and stores them only in `localStorage`.
 - **Keyboard & accessibility:** ARIA `tablist`/`tabpanel`, `radiogroup`, `combobox`/`listbox`, `tooltip`, Escape handling, viewport-aware positioning, and `prefers-reduced-motion` support.
 
@@ -59,8 +59,11 @@ import 'skyclock/element';
 <!-- Adaptive Light / Dark widget -->
 <sky-clock></sky-clock>
 
-<!-- Liquid Glass variant -->
-<sky-clock variant="glass" align="right"></sky-clock>
+<!-- Liquid Glass variant (7 tints: emerald, ocean, amethyst, amber, rose, obsidian, frost) -->
+<sky-clock variant="glass" tint="ocean" align="right"></sky-clock>
+
+<!-- Light frosted glass for bright backgrounds -->
+<sky-clock variant="glass" tint="frost"></sky-clock>
 
 <!-- Sky & Theme only (disables World Clock tab) -->
 <sky-clock world-clock="false"></sky-clock>
@@ -159,7 +162,9 @@ mountSkyClock('#kiosk-clock', {
 | `themeTarget` | `HTMLElement` | `document.documentElement` | Target element for theme attribute/class updates. |
 | `themeAttribute` | `string \| null` | `'theme'` | `data-*` attribute set on `themeTarget`. Pass `null` to skip. |
 | `darkClass` | `string \| null` | `'dark'` | Class toggled on `themeTarget` when dark. Pass `null` to skip. |
-| `variant` | `'default' \| 'glass'` | `'default'` | Adaptive light/dark surface or dark translucent glass preset. |
+| `variant` | `'default' \| 'glass'` | `'default'` | Adaptive light/dark surface or translucent glass preset. |
+| `tint` | `'emerald' \| 'ocean' \| 'amethyst' \| 'amber' \| 'rose' \| 'obsidian' \| 'frost'` | `'emerald'` (when glass) | Built-in color palette for `variant="glass"`. `frost` is a light frosted glass theme. |
+| `className` | `string` | `undefined` | Space-separated CSS class(es) forwarded to the trigger root and portaled popover/tooltip/toast surfaces. |
 | `align` | `'auto' \| 'left' \| 'right'` | `'auto'` | Popover horizontal alignment relative to the trigger button. |
 | `allowGeolocation` | `boolean` | `true` | Show the optional "Use my location" geolocation control. |
 | `worldClock` | `boolean` | `true` | Show the World Clock tab and pinned hover clocks. |
@@ -175,22 +180,24 @@ mountSkyClock('#kiosk-clock', {
 
 ### `<sky-clock>` HTML Attributes
 
-`variant`, `mode`, `storage-prefix` (`"none"` disables storage), `storage-key`, `align`, `clock-format`, `manage-document`, `allow-geolocation`, `world-clock`, `world-map`, `default-cities` (comma-separated city IDs).
+`variant`, `tint`, `surface-class`, `mode`, `storage-prefix` (`"none"` disables storage), `storage-key`, `align`, `clock-format`, `manage-document`, `allow-geolocation`, `world-clock`, `world-map`, `default-cities` (comma-separated city IDs).
 
 ---
 
 ## Styling & CSS Custom Properties
 
-Override any `--sc-*` token on `:root` or `.sc-root` / `.sc-popover` / `.sc-hover`:
+Override any `--sc-*` token on `:root`, `.sc-root` / `.sc-popover` / `.sc-hover`, or pass a custom `className` (`surface-class` on `<sky-clock>`) so overrides follow the popover and hover card into `document.body`:
 
 ```css
-:root {
+.my-theme {
   --sc-primary: #10b981;
   --sc-primary-text: #059669;
   --sc-radius: 18px;
   --sc-z-popover: 10010;
 }
 ```
+
+When `variant="glass"` is active, you can also customize `--sc-glass-bg-1`, `--sc-glass-bg-2`, `--sc-glass-glow-1`, `--sc-glass-glow-2`, `--sc-glass-arrow`, `--sc-glass-border`, `--sc-glass-btn-1`, `--sc-glass-btn-2`, and `--sc-glass-sheen`.
 
 ---
 

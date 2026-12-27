@@ -162,4 +162,53 @@ describe('mountSkyClock & <sky-clock>', () => {
     el.remove();
     expect(document.querySelectorAll('.sc-popover').length).toBe(0);
   });
+
+  it('applies default emerald tint, custom glass tints, and forwards className to portaled surfaces', () => {
+    const host = document.createElement('div');
+    document.body.appendChild(host);
+
+    const ctrl = mountSkyClock(host, {
+      storagePrefix: null,
+      manageDocument: false,
+      variant: 'glass',
+      className: 'custom-a custom-b',
+    });
+
+    const surfaces = [
+      host.querySelector<HTMLElement>('.sc-root')!,
+      host.querySelector<HTMLElement>('.sc-status')!,
+      document.querySelector<HTMLElement>('.sc-popover')!,
+      document.querySelector<HTMLElement>('.sc-hover')!,
+    ];
+
+    for (const s of surfaces) {
+      expect(s.dataset.scTint).toBe('emerald');
+      expect(s.classList.contains('custom-a')).toBe(true);
+      expect(s.classList.contains('custom-b')).toBe(true);
+    }
+
+    ctrl.destroy();
+
+    const el = document.createElement('sky-clock') as SkyClockElement;
+    el.setAttribute('variant', 'glass');
+    el.setAttribute('tint', 'ocean');
+    el.setAttribute('surface-class', 'demo-accent-rose');
+    el.setAttribute('storage-prefix', 'none');
+    el.setAttribute('manage-document', 'false');
+    document.body.appendChild(el);
+
+    expect(el.querySelector<HTMLElement>('.sc-root')?.dataset.scTint).toBe('ocean');
+    expect(document.querySelector<HTMLElement>('.sc-popover')?.dataset.scTint).toBe('ocean');
+    expect(document.querySelector<HTMLElement>('.sc-hover')?.classList.contains('demo-accent-rose')).toBe(true);
+
+    el.setAttribute('tint', 'frost');
+    expect(document.querySelectorAll('.sc-popover').length).toBe(1);
+    expect(el.querySelector<HTMLElement>('.sc-root')?.dataset.scTint).toBe('frost');
+    expect(document.querySelector<HTMLElement>('.sc-popover')?.dataset.scTint).toBe('frost');
+    expect(document.querySelector<HTMLElement>('.sc-hover')?.dataset.scTint).toBe('frost');
+    expect(el.querySelector<HTMLElement>('.sc-status')?.dataset.scTint).toBe('frost');
+
+    el.remove();
+    expect(document.querySelectorAll('.sc-popover').length).toBe(0);
+  });
 });

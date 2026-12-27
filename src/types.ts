@@ -2,6 +2,14 @@ export type BuiltInThemeMode = 'system' | 'light' | 'dark' | 'dynamic';
 export type ThemeMode = BuiltInThemeMode | 'auto';
 export type ResolvedTheme = 'light' | 'dark';
 export type SkyClockVariant = 'default' | 'glass';
+export type SkyClockGlassTint =
+  | 'emerald'
+  | 'ocean'
+  | 'amethyst'
+  | 'amber'
+  | 'rose'
+  | 'obsidian'
+  | 'frost';
 export type SkyClockAlign = 'auto' | 'left' | 'right';
 export type ClockFormat = '12' | '24';
 export type SkyClockTab = 'sky' | 'world';
@@ -120,9 +128,19 @@ export interface SkyClockOptions {
    */
   darkClass?: string | null;
   /**
-   * Visual preset: `'default'` adapts to light/dark tokens; `'glass'` renders a dark translucent glass theme.
+   * Visual preset: `'default'` adapts to light/dark tokens; `'glass'` renders a translucent glass theme.
    */
   variant?: SkyClockVariant;
+  /**
+   * Built-in color palette when `variant` is `'glass'` (default: `'emerald'`).
+   * `'frost'` provides a light frosted glass theme for bright backdrops.
+   */
+  tint?: SkyClockGlassTint;
+  /**
+   * Optional space-separated CSS class name(s) applied to the trigger root and portaled surfaces
+   * (`popover`, `hover` card, and `status` toast) so per-instance `--sc-*` variables propagate cleanly.
+   */
+  className?: string;
   /**
    * Horizontal alignment of popover & hover card relative to the button (default: `'auto'`).
    */

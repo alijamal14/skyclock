@@ -4,6 +4,7 @@ import type {
   ResolvedTheme,
   SkyClockAlign,
   SkyClockController,
+  SkyClockGlassTint,
   SkyClockOptions,
   SkyClockTab,
   SkyClockVariant,
@@ -23,6 +24,8 @@ function parseBoolAttr(el: HTMLElement, name: string, fallback: boolean): boolea
  *
  * Attributes:
  * - `variant="default | glass"`
+ * - `tint="emerald | ocean | amethyst | amber | rose | obsidian | frost"`
+ * - `surface-class="..."`
  * - `mode="system | light | dark | dynamic"`
  * - `storage-prefix="skyclock"` (or `"none"` to disable storage)
  * - `storage-key="..."`
@@ -37,6 +40,8 @@ function parseBoolAttr(el: HTMLElement, name: string, fallback: boolean): boolea
 export class SkyClockElement extends HTMLElement {
   static observedAttributes = [
     'variant',
+    'tint',
+    'surface-class',
     'mode',
     'storage-prefix',
     'storage-key',
@@ -108,6 +113,8 @@ export class SkyClockElement extends HTMLElement {
     const rawPrefix = this.getAttribute('storage-prefix');
     const storagePrefix = rawPrefix === 'none' || rawPrefix === 'false' ? null : (rawPrefix ?? undefined);
     const variant = (this.getAttribute('variant') as SkyClockVariant | null) ?? undefined;
+    const tint = (this.getAttribute('tint') as SkyClockGlassTint | null) ?? undefined;
+    const className = this.getAttribute('surface-class') ?? undefined;
     const align = (this.getAttribute('align') as SkyClockAlign | null) ?? undefined;
     const defaultMode = (this.getAttribute('mode') as ThemeMode | null) ?? undefined;
     const defaultClockFormat = (this.getAttribute('clock-format') as ClockFormat | null) ?? undefined;
@@ -124,6 +131,8 @@ export class SkyClockElement extends HTMLElement {
       storagePrefix,
       storageKey,
       variant,
+      tint,
+      className,
       align,
       defaultMode,
       defaultClockFormat,

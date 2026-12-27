@@ -146,6 +146,32 @@ test.describe('SkyClock interactive playground E2E', () => {
     await glassScrubber.fill('1320');
     await glassScrubber.dispatchEvent('input');
     await glassPop.screenshot({ path: resolve(SHOTS_DIR, 'sky-glass.png'), animations: 'disabled' });
+    await page.keyboard.press('Escape');
+
+    // Interactive playground controls: switch glass tints, 24h format, and world-clock toggle
+    await page.locator('[data-pg-tint="ocean"]').click();
+    await expect(page.locator('#playground-clock .sc-root')).toHaveAttribute('data-sc-tint', 'ocean');
+    await expect(page.locator('#pg-code-out')).toContainText('tint="ocean"');
+
+    await page.locator('[data-pg-tint="frost"]').click();
+    await expect(page.locator('#playground-clock .sc-root')).toHaveAttribute('data-sc-tint', 'frost');
+    await expect(page.locator('#pg-code-out')).toContainText('tint="frost"');
+
+    await page.locator('[data-pg-fmt="24"]').click();
+    await expect(page.locator('#pg-code-out')).toContainText('clock-format="24"');
+
+    await page.locator('#pg-world-clock').uncheck();
+    await expect(page.locator('#pg-world-map')).toBeDisabled();
+    await expect(page.locator('#pg-code-out')).toContainText('world-clock="false"');
+
+    await page.locator('[data-pg-code="js"]').click();
+    await expect(page.locator('#pg-code-out')).toContainText('mountSkyClock');
+    await expect(page.locator('#pg-code-out')).toContainText('worldClock: false');
+
+    // Liquid Glass card quick-tint swatch updates #demo-glass independently
+    await page.locator('[data-card-tint="amethyst"]').click();
+    await expect(page.locator('#demo-glass .sc-root')).toHaveAttribute('data-sc-tint', 'amethyst');
+    await expect(page.locator('#card-glass-tag')).toHaveText('tint="amethyst"');
 
     // Verify dark-mode reload applies data-theme="dark" before first paint (zero FOUC)
     await page.evaluate(() => {

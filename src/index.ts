@@ -40,6 +40,7 @@ export type {
   ResolvedTheme,
   SkyClockAlign,
   SkyClockController,
+  SkyClockGlassTint,
   SkyClockOptions,
   SkyClockTab,
   SkyClockVariant,

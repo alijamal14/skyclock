@@ -115,6 +115,11 @@ export function mountSkyClock(
 
   const uid = `sc${++instanceCounter}`;
   const isGlass = options.variant === 'glass';
+  const glassTint = isGlass ? (options.tint ?? 'emerald') : null;
+  const extraClasses = (options.className || '')
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
   const align = options.align ?? 'auto';
   const manageDocument = options.manageDocument ?? true;
   const allowGeolocation = options.allowGeolocation ?? true;
@@ -169,9 +174,15 @@ export function mountSkyClock(
   let currentResolved: ResolvedTheme = 'light';
   let isOpen = false;
 
+  function applySurfaceMeta(el: HTMLElement): void {
+    if (extraClasses.length) el.classList.add(...extraClasses);
+    if (glassTint) el.dataset.scTint = glassTint;
+  }
+
   // Root markup inside host
   const root = document.createElement('div');
   root.className = `sc-root${isGlass ? ' sc-glass' : ''}`;
+  applySurfaceMeta(root);
   const hoverId = `${uid}-hover`;
   const popId = `${uid}-popover`;
 
@@ -188,6 +199,7 @@ export function mountSkyClock(
 
   const statusEl = document.createElement('div');
   statusEl.className = `sc-status${isGlass ? ' sc-glass' : ''}`;
+  applySurfaceMeta(statusEl);
   statusEl.setAttribute('role', 'status');
   statusEl.setAttribute('aria-live', 'polite');
 
@@ -198,12 +210,14 @@ export function mountSkyClock(
   const popover = document.createElement('div');
   popover.id = popId;
   popover.className = `sc-popover${isGlass ? ' sc-glass' : ''}`;
+  applySurfaceMeta(popover);
   popover.hidden = true;
   portalTarget.appendChild(popover);
 
   const hoverEl = document.createElement('div');
   hoverEl.id = hoverId;
   hoverEl.className = `sc-hover${isGlass ? ' sc-glass' : ''}`;
+  applySurfaceMeta(hoverEl);
   hoverEl.setAttribute('role', 'tooltip');
   hoverEl.hidden = true;
   portalTarget.appendChild(hoverEl);
