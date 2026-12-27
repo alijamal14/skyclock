@@ -21,7 +21,7 @@ Sky-based theme switcher (`System`, `Light`, `Dark`, `Dynamic` sunrise/sunset) a
 - **Theme modes:** `System` (OS preference), `Light`, `Dark`, `Dynamic` (switches automatically at local sunrise and sunset), plus an optional custom `follow` mode for apps that have a workspace or server default. Uses the View Transitions API when available and keeps `data-theme="dark|light"` and `.dark` in sync.
 - **World clock & day/night map:** Lazy-loaded Natural Earth SVG map showing the solar terminator, civil/nautical/astronomical twilight bands, sub-solar and sub-lunar points, night-side city lights, and hover-linked pins. Includes a ±12h meeting-planner time shift slider, rolling odometer digits, and search across 85+ cities plus all IANA time zones.
 - **Hover card:** Hovering or focusing the button shows the full date, live seconds, up to 6 pinned world clocks, and the countdown to the next sunrise or sunset.
-- **Liquid glass variant:** Optional `variant="glass"` preset with iOS-style specular bezel rims, concentric capsule controls, `prefers-reduced-transparency` / `prefers-contrast` fallbacks, and 9 built-in palettes (`auto`, `clear`, `frost`, `obsidian`, `emerald`, `ocean`, `amethyst`, `amber`, `rose`).
+- **Liquid glass variant:** Optional `variant="glass"` preset with specular bezel rims, concentric capsule controls, `prefers-reduced-transparency` / `prefers-contrast` fallbacks, and 9 built-in palettes (`auto`, `clear`, `frost`, `obsidian`, `emerald`, `ocean`, `amethyst`, `amber`, `rose`).
 - **Local-only:** Everything runs in the browser with no backend, API keys, or external requests. Optional geolocation rounds coordinates to ~10 km and stores them only in `localStorage`.
 - **Keyboard & accessibility:** ARIA `tablist`/`tabpanel`, `radiogroup`, `combobox`/`listbox`, `tooltip`, Escape handling, viewport-aware positioning, and `prefers-reduced-motion` support.
 
@@ -59,7 +59,7 @@ import 'skyclock/element';
 <!-- Adaptive Light / Dark widget -->
 <sky-clock></sky-clock>
 
-<!-- Adaptive iOS-style Liquid Glass (defaults to tint="auto": light frost / dark obsidian) -->
+<!-- Adaptive Liquid Glass (defaults to tint="auto": light frost / dark obsidian) -->
 <sky-clock variant="glass" align="right"></sky-clock>
 
 <!-- High-transparency adaptive Clear glass or branded tint -->

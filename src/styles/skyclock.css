@@ -1894,8 +1894,8 @@ sky-clock {
   vertical-align: -2px;
 }
 
-/* ---- Liquid Glass Variant (iOS 26 / 26.1 Inspired) ---- */
-/* Base: Neutral light iOS Liquid Glass (default for tint="auto" in light mode and tint="frost") */
+/* ---- Liquid Glass Variant ---- */
+/* Base: Neutral light Adaptive Liquid Glass (default for tint="auto" in light mode and tint="frost") */
 .sc-root.sc-glass,
 .sc-popover.sc-glass,
 .sc-hover.sc-glass,
@@ -2020,7 +2020,7 @@ sky-clock {
   --sc-glass-btn-sheen: rgba(255, 255, 255, 0.18);
 }
 
-/* Neutral dark iOS Liquid Glass: explicit obsidian and adaptive auto in dark mode */
+/* Neutral dark Adaptive Liquid Glass: explicit obsidian and adaptive auto in dark mode */
 .sc-root.sc-glass[data-sc-tint="obsidian"],
 .sc-popover.sc-glass[data-sc-tint="obsidian"],
 .sc-hover.sc-glass[data-sc-tint="obsidian"],
@@ -2095,7 +2095,7 @@ sky-clock {
   --sc-glass-btn-sheen: rgba(255, 255, 255, 0.22);
 }
 
-/* iOS 26.1 Clear Glass (high translucency for vivid/media backdrops) */
+/* Clear Glass (high translucency for vivid/media backdrops) */
 .sc-root.sc-glass[data-sc-tint="clear"],
 .sc-popover.sc-glass[data-sc-tint="clear"],
 .sc-hover.sc-glass[data-sc-tint="clear"],
@@ -2312,7 +2312,7 @@ sky-clock {
   --sc-glass-arrow: rgba(46, 15, 28, 0.92);
 }
 
-/* Specular Fresnel bezel rim & concentric iOS capsule geometry */
+/* Specular Fresnel bezel rim & concentric capsule geometry */
 .sc-hover.sc-glass::before {
   background: var(--sc-glass-arrow);
   border-color: var(--sc-glass-border);

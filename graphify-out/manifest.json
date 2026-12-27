@@ -114,9 +114,9 @@
     "semantic_hash": "175bbf48a6e536f8e98c51dacdef9045"
   },
   "src/styles/skyclock.css": {
-    "mtime": 1798345461.7229557,
-    "seen": 1798345634.4459698,
-    "ast_hash": "1547730a77b1e2ffe991d9ea41f87e2e",
+    "mtime": 1798345986.2371743,
+    "seen": 1798346076.0732923,
+    "ast_hash": "2e4375a98564bf063e9a18f23029e833",
     "semantic_hash": ""
   },
   "src/theme.ts": {
@@ -138,9 +138,9 @@
     "semantic_hash": "f9f7acb37e9f4af973ae2e123a050528"
   },
   "tests/e2e/skyclock.spec.ts": {
-    "mtime": 1798345256.199342,
-    "seen": 1798345634.4459698,
-    "ast_hash": "1be41a253d3a936f8b6d156238ced0ea",
+    "mtime": 1798345986.3735201,
+    "seen": 1798346076.0732923,
+    "ast_hash": "0f14fc2503fa4c28b5f85363666aa177",
     "semantic_hash": ""
   },
   "tests/unit/astronomy.test.ts": {
@@ -228,9 +228,9 @@
     "semantic_hash": ""
   },
   "README.md": {
-    "mtime": 1798345255.802775,
-    "seen": 1798345634.4459698,
-    "ast_hash": "881cea294c640be1422c675df04c0cd8",
+    "mtime": 1798345985.9509807,
+    "seen": 1798346076.0732923,
+    "ast_hash": "7d9ca11ad47df093510b4a50a36ed06d",
     "semantic_hash": ""
   },
   "SECURITY.md": {
@@ -246,33 +246,33 @@
     "semantic_hash": ""
   },
   "demo/index.html": {
-    "mtime": 1798345233.4846737,
-    "seen": 1798345634.4459698,
-    "ast_hash": "6aa573d7d7451a1f654e7fe462a295c5",
+    "mtime": 1798345986.0942838,
+    "seen": 1798346076.0732923,
+    "ast_hash": "dc7781da23619ebacb3af725c65afd75",
     "semantic_hash": ""
   },
   "docs/screenshots/sky-dark.png": {
-    "mtime": 1798345520.07713,
-    "seen": 1798345634.4459698,
-    "ast_hash": "e1471ecc0760fdede343ab356c1ce2c5",
+    "mtime": 1798346044.816965,
+    "seen": 1798346076.0732923,
+    "ast_hash": "8d3f3b385ba457a101289c92dc43e20f",
     "semantic_hash": ""
   },
   "docs/screenshots/sky-glass.png": {
-    "mtime": 1798345521.9156997,
-    "seen": 1798345634.4459698,
-    "ast_hash": "3ecfe241c29f2057c1f07e4a39777bae",
+    "mtime": 1798346046.89571,
+    "seen": 1798346076.0732923,
+    "ast_hash": "46c6e95717c14d273644d5080e4d4a54",
     "semantic_hash": ""
   },
   "docs/screenshots/sky-light.png": {
-    "mtime": 1798345519.4540162,
-    "seen": 1798345634.4459698,
-    "ast_hash": "4c6ad1bba4379c3daead3bb88c1e8f1e",
+    "mtime": 1798346044.1978338,
+    "seen": 1798346076.0732923,
+    "ast_hash": "f4dc217311024e16f99277cac64b9705",
     "semantic_hash": ""
   },
   "docs/screenshots/world-map.png": {
-    "mtime": 1798345520.639845,
-    "seen": 1798345634.4459698,
-    "ast_hash": "cf1cc771e04b6724a652f3ee50630261",
+    "mtime": 1798346045.4407282,
+    "seen": 1798346076.0732923,
+    "ast_hash": "244dc7b4e959b818b8a90c0b5cbc2fdb",
     "semantic_hash": ""
   },
   "package-lock.json": {

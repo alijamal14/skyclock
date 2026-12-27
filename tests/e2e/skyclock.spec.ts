@@ -150,7 +150,7 @@ test.describe('SkyClock interactive playground E2E', () => {
     await glassPop.screenshot({ path: resolve(SHOTS_DIR, 'sky-glass.png'), animations: 'disabled' });
     await page.keyboard.press('Escape');
 
-    // Interactive playground controls: starts on adaptive iOS "auto", switch to clear/ocean/frost, 24h, and world-clock toggle
+    // Interactive playground controls: starts on adaptive "auto", switch to clear/ocean/frost, 24h, and world-clock toggle
     await expect(page.locator('#playground-clock .sc-root')).toHaveAttribute('data-sc-tint', 'auto');
     await expect(page.locator('#pg-code-out')).toHaveText('<sky-clock variant="glass"></sky-clock>');
 
