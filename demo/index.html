@@ -3,10 +3,10 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>SkyClock — Astronomical Sky Theme Switcher &amp; World Clock</title>
+    <title>SkyClock | Sky Theme Switcher &amp; World Clock</title>
     <meta
       name="description"
-      content="Zero-dependency astronomical sky theme switcher (System, Light, Dark, Dynamic sunrise-to-sunset) and interactive day/night world clock widget."
+      content="Sky-based theme switcher (System, Light, Dark, Dynamic sunrise/sunset) and day/night world clock. Vanilla JS and Web Component."
     />
     <link rel="stylesheet" href="./demo.css" />
   </head>
@@ -33,12 +33,12 @@
     <main id="top" class="page">
       <section class="hero">
         <div class="hero-copy">
-          <span class="pill">Zero runtime dependencies · Vanilla JS &amp; &lt;sky-clock&gt; · MIT</span>
-          <h1>A theme switcher that watches the real sky.</h1>
+          <span class="pill">No runtime dependencies · Vanilla JS &amp; &lt;sky-clock&gt; · MIT</span>
+          <h1>Sky-aware theme switcher and world clock</h1>
           <p class="lead">
-            <b>SkyClock</b> pairs an animated astronomical sky (real sun &amp; moon position, moon phase,
-            twilight gradient, and 24-hour scrubber) with an automatic sunrise-to-sunset theme engine and an
-            interactive Natural Earth day/night world clock. 100% client-side — zero API keys, zero tracking.
+            <b>SkyClock</b> combines an SVG sky view (real sun and moon position, moon phase, twilight
+            gradients, and a 24-hour preview slider) with automatic sunrise-to-sunset theme switching and a
+            Natural Earth day/night world clock. Runs locally in the browser with no API keys or tracking.
           </p>
           <div class="hero-actions">
             <button type="button" class="btn-primary" id="open-sky-btn">Open Sky &amp; Theme</button>
@@ -46,8 +46,8 @@
             <code class="install-pill">npm install skyclock</code>
           </div>
           <div class="status-strip" aria-live="polite">
-            <span>Active mode: <b id="stat-mode">—</b></span>
-            <span>Resolved theme: <b id="stat-resolved">—</b></span>
+            <span>Active mode: <b id="stat-mode">--</b></span>
+            <span>Resolved theme: <b id="stat-resolved">--</b></span>
           </div>
         </div>
       </section>
@@ -56,7 +56,7 @@
         <div class="section-head">
           <h2>Interactive Variants</h2>
           <p>
-            Every widget below is an independent live instance. Hover for the pinned world clocks tooltip, or
+            Each widget below is an independent live instance. Hover for the pinned world clocks tooltip, or
             click to scrub the 24-hour sky and explore the day/night terminator map.
           </p>
         </div>
@@ -68,7 +68,7 @@
               <span class="tag">Web Component</span>
             </div>
             <p>
-              Drop-in <code>&lt;sky-clock&gt;</code> element syncing seamlessly with <code>data-theme</code>
+              Standard <code>&lt;sky-clock&gt;</code> element that updates <code>data-theme</code>
               and Tailwind's <code>.dark</code> class, with View Transitions support.
             </p>
             <div class="card-stage">
@@ -87,8 +87,8 @@
               <span class="tag tag-glass">variant="glass"</span>
             </div>
             <p>
-              Translucent emerald-tinted glass styling designed for dark dashboards, kiosks, TV boards, and
-              floating command docks — independent of page theme.
+              Dark translucent styling for dashboards, kiosks, TV boards, and floating toolbars. Stays dark
+              regardless of page theme.
             </p>
             <div class="card-stage">
               <sky-clock
@@ -107,8 +107,8 @@
               <span class="tag">mountSkyClock()</span>
             </div>
             <p>
-              Add a 5th theme card (e.g. <em>Workspace</em> or <em>Branch</em>) that follows an external
-              admin/server setting, while still letting users override locally.
+              Add a 5th theme card (such as <em>Workspace</em> or <em>Branch</em>) that follows an external
+              admin or server setting, while still letting users override locally.
             </p>
             <div class="card-stage" id="demo-follow-mount"></div>
           </article>
@@ -119,8 +119,8 @@
               <span class="tag">worldClock: false</span>
             </div>
             <p>
-              Want only the astronomical sky scene, 24-hour scrubber, and sunrise-to-sunset theme switcher?
-              Disable the World Clock tab — the map chunk is never downloaded.
+              Need only the sky view, 24-hour scrubber, and theme switcher? Set
+              <code>world-clock="false"</code> and the world map chunk is never loaded.
             </p>
             <div class="card-stage">
               <sky-clock
@@ -137,7 +137,7 @@
       <section id="quickstart" class="section">
         <div class="section-head">
           <h2>Quick Start</h2>
-          <p>Use the Web Component, the typed vanilla JS API, or drop in the CDN script.</p>
+          <p>Use the Web Component, the vanilla JS API, or load the CDN script.</p>
         </div>
 
         <div class="code-grid">
@@ -166,7 +166,7 @@ const clock = mountSkyClock('#header-clock', {
           </div>
 
           <div class="code-card">
-            <h4>3. Zero-Build CDN Drop-In</h4>
+            <h4>3. CDN Script (no build step)</h4>
             <pre><code>&lt;link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/skyclock/dist/skyclock.css" /&gt;
 &lt;script src="https://cdn.jsdelivr.net/npm/skyclock/dist/skyclock.global.js"&gt;&lt;/script&gt;
 
@@ -178,7 +178,7 @@ const clock = mountSkyClock('#header-clock', {
 
     <footer class="footer">
       <p>
-        <b>SkyClock</b> · MIT License · Astronomical math by SunCalc (BSD-2-Clause) · World map by d3-geo,
+        <b>SkyClock</b> · MIT License · Astronomy by SunCalc (BSD-2-Clause) · World map by d3-geo,
         topojson-client &amp; Natural Earth world-atlas (ISC).
       </p>
     </footer>

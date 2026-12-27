@@ -58,7 +58,7 @@ test.describe('SkyClock interactive playground E2E', () => {
     await scrubber.dispatchEvent('input');
     await pop.screenshot({ path: resolve(SHOTS_DIR, 'sky-dark.png'), animations: 'disabled' });
 
-    // Switch to World Clock tab — lazy loads Natural Earth SVG map
+    // Switch to World Clock tab (lazy-loads Natural Earth SVG map)
     await pop.locator('[data-sktab="world"]').click();
     const mapSvg = pop.locator('.sc-wm-svg');
     await expect(mapSvg).toBeVisible({ timeout: 5000 });

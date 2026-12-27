@@ -1,7 +1,5 @@
 # Contributing to SkyClock
 
-Thank you for your interest in contributing to **SkyClock**!
-
 ## Local Development
 
 ```bash
@@ -11,11 +9,11 @@ npm install
 npm run dev
 ```
 
-This starts the interactive playground at `http://localhost:4173`.
+This starts the local demo at `http://localhost:4173`.
 
-## Running Checks
+## Checks
 
-Before opening a pull request, please verify:
+Before opening a pull request, run:
 
 ```bash
 npm run typecheck
@@ -27,7 +25,7 @@ npm run test:e2e
 
 ## Guidelines
 
-- Keep `skyclock` **100% client-side** — never add external network calls, telemetry, or required API keys.
-- Preserve full accessibility (keyboard navigation, ARIA attributes, `prefers-reduced-motion`).
-- Avoid global DOM IDs or module-level mutable state so multiple SkyClock instances always work side by side.
-- Add unit tests in `tests/unit/` for logic changes and update E2E coverage in `tests/e2e/` for UI interactions.
+- Keep `skyclock` client-side only. Do not add external network calls, telemetry, or required API keys.
+- Preserve keyboard navigation, ARIA attributes, and `prefers-reduced-motion` behavior.
+- Avoid global DOM IDs or shared mutable state so multiple instances work on the same page.
+- Add unit tests in `tests/unit/` for logic changes and update `tests/e2e/` for UI changes.

@@ -8,7 +8,7 @@ preserved below.
 
 ## SunCalc (BSD-2-Clause)
 
-Copyright (c) 2011–2015, Vladimir Agafonkin  
+Copyright (c) 2011-2015, Vladimir Agafonkin  
 https://github.com/mourner/suncalc
 
 Redistribution and use in source and binary forms, with or without modification,
@@ -35,7 +35,7 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ## d3-geo & d3-array (ISC)
 
-Copyright 2010–2024 Mike Bostock  
+Copyright 2010-2024 Mike Bostock  
 https://github.com/d3/d3-geo
 
 Permission to use, copy, modify, and/or distribute this software for any purpose
@@ -52,7 +52,7 @@ THIS SOFTWARE.
 
 Portions of `d3-geo` are derived from GeographicLib:
 
-Copyright 2008–2012 Charles Karney (MIT License)
+Copyright 2008-2012 Charles Karney (MIT License)
 
 Permission is hereby granted, free of charge, to any person obtaining a copy of
 this software and associated documentation files (the "Software"), to deal in
@@ -75,7 +75,7 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ## topojson-client (ISC)
 
-Copyright 2012–2019 Michael Bostock  
+Copyright 2012-2019 Michael Bostock  
 https://github.com/topojson/topojson-client
 
 Permission to use, copy, modify, and/or distribute this software for any purpose
@@ -94,7 +94,7 @@ THIS SOFTWARE.
 
 ## world-atlas (ISC)
 
-Copyright 2013–2019 Michael Bostock  
+Copyright 2013-2019 Michael Bostock  
 https://github.com/topojson/world-atlas  
 Built from Natural Earth public-domain vector map data (1:110m).
 

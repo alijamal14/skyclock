@@ -1,12 +1,12 @@
 # SkyClock
 
-**A zero-dependency astronomical sky theme switcher (`System` · `Light` · `Dark` · `Dynamic` sunrise-to-sunset) and interactive day/night world clock widget — available as a Vanilla JS library and `<sky-clock>` Web Component.**
+Sky-based theme switcher (`System`, `Light`, `Dark`, `Dynamic` sunrise/sunset) and day/night world clock. Works as a vanilla JS module or `<sky-clock>` Web Component, with no runtime dependencies.
 
 [![CI](https://github.com/alijamal14/skyclock/actions/workflows/ci.yml/badge.svg)](https://github.com/alijamal14/skyclock/actions/workflows/ci.yml)
 [![npm version](https://img.shields.io/npm/v/skyclock.svg)](https://www.npmjs.com/package/skyclock)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
 
-[**Live Interactive Playground →**](https://alijamal14.github.io/skyclock/)
+[Live demo](https://ali.mk313.com/skyclock/)
 
 | Sky & Theme (Light) | Sky & Theme (Dark) | Day / Night World Map | Liquid Glass Variant |
 | :---: | :---: | :---: | :---: |
@@ -16,14 +16,14 @@
 
 ## Features
 
-- **Live Astronomical Sky Scene:** Real-time sun & moon altitude/azimuth, lunar phase & illumination tilt, 6-stop twilight sky palette, twinkling stars, drifting clouds, and glowing village windows at dusk — rendered in crisp inline SVG.
-- **Interactive 24-Hour Scrubber:** Drag across the day to preview sunrise, golden hour, solar noon, dusk, and night, with a smooth arc-sweep return to the current time.
-- **4 + 1 Theme Modes:** `System` (OS preference), `Light`, `Dark`, `Dynamic` (switches automatically at local sunrise and sunset), plus an optional custom `follow` mode (e.g., follow workspace/org/server default). Uses the **View Transitions API** when supported and syncs both `data-theme="dark|light"` and Tailwind's `.dark` class.
-- **Day / Night World Clock & Natural Earth Map:** Lazy-loaded SVG world map with exact solar terminator, civil/nautical/astronomical twilight bands, sub-solar & sub-lunar markers, night-side city lights, hover-linked pins, ±12-hour meeting-planner time shift slider, rolling odometer digits, and search across 85+ curated cities + every IANA time zone.
-- **Rich Hover Tooltip Card:** Hovering or keyboard-focusing the header button reveals a translucent card with full date, live seconds, pinned world clocks (up to 6), and countdown to next sunrise or sunset.
-- **Liquid Glass Preset:** Built-in `variant="glass"` translucent theme for dark dashboards, floating docks, TV boards, and kiosks.
-- **100% Client-Side & Privacy-First:** Zero runtime dependencies, zero backend, zero API keys, zero network requests. Optional geolocation rounds to ~10 km and never leaves `localStorage`.
-- **Accessible by Design:** Full ARIA `tablist`/`tabpanel`, `radiogroup`, `combobox`/`listbox`, `tooltip`, keyboard navigation, smart viewport-aware positioning, and `prefers-reduced-motion` support.
+- **Sky view:** Inline SVG scene with real sun and moon position, lunar phase and tilt, twilight sky gradients, stars, clouds, and lit house windows after dusk.
+- **24-hour preview scrubber:** Drag across the day to preview sunrise, solar noon, dusk, and night, with an animated arc sweep back to the current time.
+- **Theme modes:** `System` (OS preference), `Light`, `Dark`, `Dynamic` (switches automatically at local sunrise and sunset), plus an optional custom `follow` mode for apps that have a workspace or server default. Uses the View Transitions API when available and keeps `data-theme="dark|light"` and `.dark` in sync.
+- **World clock & day/night map:** Lazy-loaded Natural Earth SVG map showing the solar terminator, civil/nautical/astronomical twilight bands, sub-solar and sub-lunar points, night-side city lights, and hover-linked pins. Includes a ±12h meeting-planner time shift slider, rolling odometer digits, and search across 85+ cities plus all IANA time zones.
+- **Hover card:** Hovering or focusing the button shows the full date, live seconds, up to 6 pinned world clocks, and the countdown to the next sunrise or sunset.
+- **Liquid glass variant:** Optional `variant="glass"` dark translucent theme for dashboards, kiosks, TV displays, and floating toolbars.
+- **Local-only:** Everything runs in the browser with no backend, API keys, or external requests. Optional geolocation rounds coordinates to ~10 km and stores them only in `localStorage`.
+- **Keyboard & accessibility:** ARIA `tablist`/`tabpanel`, `radiogroup`, `combobox`/`listbox`, `tooltip`, Escape handling, viewport-aware positioning, and `prefers-reduced-motion` support.
 
 ---
 
@@ -33,7 +33,7 @@
 npm install skyclock
 ```
 
-Or drop it straight into any HTML page via CDN (no bundler required):
+Or load the standalone bundle directly from a CDN:
 
 ```html
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/skyclock/dist/skyclock.css" />
@@ -48,7 +48,7 @@ Or drop it straight into any HTML page via CDN (no bundler required):
 
 ### 1. Web Component (`<sky-clock>`)
 
-Works in plain HTML, Astro, ASP.NET Razor, React 19, Vue, Svelte, HTMX, and any web framework:
+Works in plain HTML, Astro, ASP.NET Razor, React 19, Vue, Svelte, and HTMX:
 
 ```ts
 import 'skyclock/style.css';
@@ -66,7 +66,7 @@ import 'skyclock/element';
 <sky-clock world-clock="false"></sky-clock>
 ```
 
-Listen for theme changes using standard DOM events:
+Listen for theme changes via standard DOM events:
 
 ```js
 document.querySelector('sky-clock').addEventListener('skyclock:theme', (e) => {
@@ -100,7 +100,7 @@ clock.destroy(); // cleans up DOM nodes, observers, timers, and listeners
 
 ### 3. Custom "Follow" Mode (Optional 5th Theme Card)
 
-For apps, workspaces, or kiosk displays that have an admin/server default theme while still allowing local overrides:
+For apps, workspaces, or kiosk displays that have an admin or server default theme while still allowing local overrides:
 
 ```ts
 mountSkyClock('#kiosk-clock', {
@@ -126,17 +126,17 @@ mountSkyClock('#kiosk-clock', {
 | Option | Type | Default | Description |
 | --- | --- | --- | --- |
 | `storagePrefix` | `string \| null` | `'skyclock'` | `localStorage` key prefix. Pass `null` to disable persistence. |
-| `storageKey` | `string` | `undefined` | Override only the theme storage key (handy for migrating existing apps). |
+| `storageKey` | `string` | `undefined` | Override only the theme storage key (useful when migrating existing apps). |
 | `defaultMode` | `'system' \| 'light' \| 'dark' \| 'dynamic' \| 'auto'` | `'system'` (or `'auto'` with `follow`) | Initial mode when no preference is saved. |
 | `manageDocument` | `boolean` | `true` | Automatically update `data-theme`, `data-theme-pref`, and `.dark` on `themeTarget`. |
 | `themeTarget` | `HTMLElement` | `document.documentElement` | Target element for theme attribute/class updates. |
 | `themeAttribute` | `string \| null` | `'theme'` | `data-*` attribute set on `themeTarget`. Pass `null` to skip. |
 | `darkClass` | `string \| null` | `'dark'` | Class toggled on `themeTarget` when dark. Pass `null` to skip. |
-| `variant` | `'default' \| 'glass'` | `'default'` | Adaptive light/dark surface or dark translucent Liquid Glass preset. |
-| `align` | `'auto' \| 'left' \| 'right'` | `'auto'` | Popover horizontal alignment relative to trigger button. |
-| `allowGeolocation` | `boolean` | `true` | Show the optional "Use my location" geolocation refinement control. |
+| `variant` | `'default' \| 'glass'` | `'default'` | Adaptive light/dark surface or dark translucent glass preset. |
+| `align` | `'auto' \| 'left' \| 'right'` | `'auto'` | Popover horizontal alignment relative to the trigger button. |
+| `allowGeolocation` | `boolean` | `true` | Show the optional "Use my location" geolocation control. |
 | `worldClock` | `boolean` | `true` | Show the World Clock tab and pinned hover clocks. |
-| `worldMap` | `boolean` | `true` | Render the lazy-loaded Natural Earth day/night SVG world map. |
+| `worldMap` | `boolean` | `true` | Render the lazy-loaded Natural Earth day/night SVG map. |
 | `defaultClockFormat` | `'12' \| '24'` | `'12'` | Default time format when none is saved. |
 | `defaultCities` | `Array<string \| CityEntry>` | London, New York, Tokyo | Cities shown on first visit. |
 | `extraCities` | `CityEntry[]` | `[]` | Additional custom cities merged into the searchable catalog. |
@@ -169,8 +169,8 @@ Override any `--sc-*` token on `:root` or `.sc-root` / `.sc-popover` / `.sc-hove
 
 ## Credits & License
 
-- **SkyClock:** MIT License © 2026 Ali Jamal — see [LICENSE](./LICENSE).
-- **SunCalc:** BSD-2-Clause © Vladimir Agafonkin.
-- **d3-geo, d3-array, topojson-client, world-atlas:** ISC © Mike Bostock (Natural Earth 1:110m public-domain vector data).
+- **SkyClock:** MIT License, Copyright (c) 2026 Ali Jamal. See [LICENSE](./LICENSE).
+- **SunCalc:** BSD-2-Clause, Copyright (c) Vladimir Agafonkin.
+- **d3-geo, d3-array, topojson-client, world-atlas:** ISC, Copyright (c) Mike Bostock (Natural Earth 1:110m public-domain vector data).
 
 Full third-party license texts are included in [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md).

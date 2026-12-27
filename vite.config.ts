@@ -29,7 +29,7 @@ export default defineConfig({
       output: {
         chunkFileNames: 'chunks/[name]-[hash].js',
         banner:
-          '/* skyclock (MIT) — includes bundled SunCalc (BSD-2-Clause) & d3-geo/topojson-client/world-atlas (ISC). See THIRD_PARTY_NOTICES.md */',
+          '/* skyclock (MIT): includes bundled SunCalc (BSD-2-Clause) & d3-geo/topojson-client/world-atlas (ISC). See THIRD_PARTY_NOTICES.md */',
       },
     },
   },

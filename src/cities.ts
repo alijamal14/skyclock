@@ -75,7 +75,7 @@ export function formatClockParts(
 }
 
 export function formatShortTime(date: Date | null | undefined, use12h = true): string {
-  if (!date || Number.isNaN(date.getTime())) return '—';
+  if (!date || Number.isNaN(date.getTime())) return '--';
   const k = formatClockParts(date, undefined, false, use12h);
   return k.ap ? `${k.t} ${k.ap}` : k.t;
 }

@@ -301,8 +301,8 @@ export function mountSkyClock(
       const locName = getLocation().name;
       const msg =
         want === 'dark'
-          ? `${iconSvg('moon')} The sun has set in ${escHtml(locName)} — switched to dark.`
-          : `${iconSvg('sun')} The sun is up in ${escHtml(locName)} — switched to light.`;
+          ? `${iconSvg('moon')} The sun has set in ${escHtml(locName)}. Switched to dark.`
+          : `${iconSvg('sun')} The sun is up in ${escHtml(locName)}. Switched to light.`;
       notify(msg);
     }
   }
@@ -442,7 +442,7 @@ export function mountSkyClock(
       currentMode === 'system' || currentMode === 'dynamic' || currentMode === 'auto'
         ? ` (${currentResolved} now)`
         : '';
-    const label = `${k.t}${k.ap ? ` ${k.ap}` : ''} — Theme: ${modeName}${resolvedSuffix}. Local time, sun and moon — select for details`;
+    const label = `${k.t}${k.ap ? ` ${k.ap}` : ''}, theme: ${modeName}${resolvedSuffix}. Local time, sun and moon. Select for details.`;
     if (btn.title !== label) {
       btn.title = label;
       btn.setAttribute('aria-label', label);
@@ -752,7 +752,7 @@ export function mountSkyClock(
     } catch {
       worldMapPromise = null;
       box.dataset.state = 'error';
-      box.innerHTML = `<div class="sc-wm-msg">${iconSvg('globe')}<span>The map couldn’t load. Your world clocks still work.</span></div>`;
+      box.innerHTML = `<div class="sc-wm-msg">${iconSvg('globe')}<span>The map couldn't load. Your world clocks still work.</span></div>`;
     }
   }
 
@@ -916,7 +916,7 @@ export function mountSkyClock(
         : currentMode === 'dynamic'
           ? `<b>Dynamic:</b> light from sunrise (${formatShortTime(t.sunrise, use12h)}) to sunset (${formatShortTime(t.sunset, use12h)}), dark at night. Switches automatically.`
           : currentMode === 'system'
-            ? `<b>System:</b> follows your device’s light / dark setting (${currentResolved} now).`
+            ? `<b>System:</b> follows your device's light / dark setting (${currentResolved} now).`
             : `<b>${escHtml(modeMeta[currentMode][0])}:</b> stays ${currentMode} all day.`;
 
     let where: string;
@@ -982,7 +982,7 @@ export function mountSkyClock(
         <div class="sc-facts">
           <div>${iconSvg('sunrise')}<span>Sunrise</span><b data-skyt="sunrise">${formatShortTime(t.sunrise, use12h)}</b></div>
           <div>${iconSvg('sunset')}<span>Sunset</span><b data-skyt="sunset">${formatShortTime(t.sunset, use12h)}</b></div>
-          <div>${iconSvg('clock')}<span>Daylight</span><b>${daylightMins == null ? '—' : `${Math.floor(daylightMins / 60)} h ${daylightMins % 60} m`}</b></div>
+          <div>${iconSvg('clock')}<span>Daylight</span><b>${daylightMins == null ? '--' : `${Math.floor(daylightMins / 60)} h ${daylightMins % 60} m`}</b></div>
           <div class="sc-mn">${moonIco}<span>${getMoonPhaseName(snap.phase)}</span><b>${Math.round(snap.frac * 100)}% lit</b></div>
         </div>
         <div class="sc-modes" role="radiogroup" aria-label="Theme">${modes
@@ -1051,7 +1051,7 @@ export function mountSkyClock(
   function requestGeolocation(): void {
     if (!allowGeolocation) return;
     if (typeof navigator === 'undefined' || !navigator.geolocation) {
-      notify('This browser cannot share location — keeping time-zone estimate.');
+      notify('This browser cannot share location. Keeping time-zone estimate.');
       return;
     }
     navigator.geolocation.getCurrentPosition(
@@ -1072,7 +1072,7 @@ export function mountSkyClock(
         }
         notify(`${iconSvg('pin')} Using your location (rounded to ~10 km, stored locally).`);
       },
-      () => notify(`Location not shared — keeping ${escHtml(getLocation().name)}.`),
+      () => notify(`Location not shared. Keeping ${escHtml(getLocation().name)}.`),
       { maximumAge: 36e5, timeout: 10000 },
     );
   }

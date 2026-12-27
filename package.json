@@ -1,7 +1,7 @@
 {
   "name": "skyclock",
   "version": "1.0.0",
-  "description": "Astronomical sky theme switcher (System, Light, Dark, Dynamic sunrise-to-sunset) and interactive day/night world clock widget — zero-dependency vanilla JS & Web Component.",
+  "description": "Sky-based theme switcher (System, Light, Dark, Dynamic sunrise/sunset) and day/night world clock. Vanilla JS and Web Component.",
   "license": "MIT",
   "type": "module",
   "author": {
@@ -9,7 +9,7 @@
     "email": "alijamal14@live.com",
     "url": "https://github.com/alijamal14"
   },
-  "homepage": "https://alijamal14.github.io/skyclock/",
+  "homepage": "https://ali.mk313.com/skyclock/",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/alijamal14/skyclock.git"
