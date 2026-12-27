@@ -80,7 +80,7 @@ document.querySelector('sky-clock').addEventListener('skyclock:theme', (e) => {
 import { mountSkyClock, applyStoredTheme } from 'skyclock';
 import 'skyclock/style.css';
 
-// Optional: prevent light/dark flash on initial load
+// Optional: sync stored theme before mount (for SPAs / JS entry points)
 applyStoredTheme();
 
 const clock = mountSkyClock('#header-clock', {
@@ -96,6 +96,33 @@ const clock = mountSkyClock('#header-clock', {
 clock.open('world');
 clock.setMode('dark', { animate: true });
 clock.destroy(); // cleans up DOM nodes, observers, timers, and listeners
+```
+
+### Preventing Light/Dark Flash (FOUC) on Reload
+
+Because module scripts execute after stylesheets paint, place this small inline script in `<head>` before your CSS to apply the saved theme before first paint (add `data-cfasync="false"` if your site uses Cloudflare Rocket Loader):
+
+```html
+<script data-cfasync="false">
+  (function () {
+    try {
+      var m = localStorage.getItem('skyclock:theme') || 'system';
+      var d = m === 'dynamic' ? localStorage.getItem('skyclock:daylight') : null;
+      var r =
+        m === 'dark' || m === 'light'
+          ? m
+          : d === 'dark' || d === 'light'
+            ? d
+            : matchMedia('(prefers-color-scheme: dark)').matches
+              ? 'dark'
+              : 'light';
+      var el = document.documentElement;
+      el.dataset.theme = r;
+      el.dataset.themePref = m;
+      el.classList.toggle('dark', r === 'dark');
+    } catch (e) {}
+  })();
+</script>
 ```
 
 ### 3. Custom "Follow" Mode (Optional 5th Theme Card)

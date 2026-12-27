@@ -9,9 +9,32 @@ test.describe('SkyClock interactive playground E2E', () => {
     page,
   }) => {
     const errors: string[] = [];
+    const failedResponses: string[] = [];
     page.on('pageerror', (err) => errors.push(err.message));
     page.on('console', (msg) => {
       if (msg.type() === 'error') errors.push(msg.text());
+    });
+    page.on('response', (res) => {
+      if (res.status() >= 400) failedResponses.push(`${res.status()} ${res.url()}`);
+    });
+
+    await page.addInitScript(() => {
+      (window as unknown as { __cls: number }).__cls = 0;
+      if (typeof PerformanceObserver !== 'undefined') {
+        try {
+          new PerformanceObserver((list) => {
+            for (const entry of list.getEntries() as Array<
+              PerformanceEntry & { value?: number; hadRecentInput?: boolean }
+            >) {
+              if (!entry.hadRecentInput) {
+                (window as unknown as { __cls: number }).__cls += entry.value || 0;
+              }
+            }
+          }).observe({ type: 'layout-shift', buffered: true });
+        } catch {
+          /* ignore unsupported entry type */
+        }
+      }
     });
 
     await page.goto('/');
@@ -19,6 +42,31 @@ test.describe('SkyClock interactive playground E2E', () => {
     const heroBtn = page.locator('#hero-clock .sc-btn');
     await expect(heroBtn).toBeVisible();
     await expect(heroBtn.locator('.sc-sky-svg')).toBeVisible();
+
+    // Verify zero layout shift, valid heading order, and WCAG 2.5.3 trigger naming
+    const audit = await page.evaluate(() => {
+      const headings = [...document.querySelectorAll('h1,h2,h3,h4,h5,h6')].map((h) =>
+        Number(h.tagName.slice(1)),
+      );
+      let skippedHeading = false;
+      for (let i = 1; i < headings.length; i++) {
+        if (headings[i]! - headings[i - 1]! > 1) skippedHeading = true;
+      }
+      const btn = document.querySelector<HTMLButtonElement>('#hero-clock .sc-btn')!;
+      const hm = btn.querySelector<HTMLElement>('.sc-hm')!;
+      return {
+        cls: (window as unknown as { __cls: number }).__cls,
+        skippedHeading,
+        hasAriaLabel: btn.hasAttribute('aria-label'),
+        hmInnerText: hm.innerText,
+        btnText: btn.textContent?.trim() || '',
+      };
+    });
+    expect(audit.cls).toBe(0);
+    expect(audit.skippedHeading).toBe(false);
+    expect(audit.hasAriaLabel).toBe(false);
+    expect(audit.hmInnerText).toMatch(/^\d{1,2}:\d{2}$/);
+    expect(audit.btnText).toContain(audit.hmInnerText);
 
     // Hover tooltip card appears with local time & pinned world clocks
     await heroBtn.hover();
@@ -99,6 +147,21 @@ test.describe('SkyClock interactive playground E2E', () => {
     await glassScrubber.dispatchEvent('input');
     await glassPop.screenshot({ path: resolve(SHOTS_DIR, 'sky-glass.png'), animations: 'disabled' });
 
+    // Verify dark-mode reload applies data-theme="dark" before first paint (zero FOUC)
+    await page.evaluate(() => {
+      localStorage.setItem('skyclock:theme', 'dark');
+    });
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    const preHydrationTheme = await page.evaluate(() => ({
+      theme: document.documentElement.dataset.theme,
+      hasDarkClass: document.documentElement.classList.contains('dark'),
+      primaryBtnBg: getComputedStyle(document.getElementById('open-sky-btn')!).backgroundColor,
+    }));
+    expect(preHydrationTheme.theme).toBe('dark');
+    expect(preHydrationTheme.hasDarkClass).toBe(true);
+    expect(preHydrationTheme.primaryBtnBg).toBe('rgb(37, 99, 235)');
+
     expect(errors).toEqual([]);
+    expect(failedResponses).toEqual([]);
   });
 });

@@ -199,24 +199,22 @@ Perth|Australia|Australia/Perth|-31.95|115.86
 Auckland|New Zealand|Pacific/Auckland|-36.85|174.76
 UTC|Coordinated Universal Time|UTC||`;
 
-export const CURATED_CITIES: readonly CityEntry[] = RAW_CITIES.split('\n')
-  .map((line) => {
-    const [name = '', country = '', tz = '', latStr = '', lngStr = ''] = line.split('|');
-    const id = `${name}-${tz}`
-      .toLowerCase()
-      .normalize('NFD')
-      .replace(/[^a-z0-9]+/g, '-')
-      .replace(/^-|-$/g, '');
-    return {
-      id,
-      name,
-      country,
-      tz,
-      lat: latStr ? Number(latStr) : null,
-      lng: lngStr ? Number(lngStr) : null,
-    };
-  })
-  .filter((c) => isValidTimeZone(c.tz));
+export const CURATED_CITIES: readonly CityEntry[] = RAW_CITIES.split('\n').map((line) => {
+  const [name = '', country = '', tz = '', latStr = '', lngStr = ''] = line.split('|');
+  const id = `${name}-${tz}`
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '');
+  return {
+    id,
+    name,
+    country,
+    tz,
+    lat: latStr ? Number(latStr) : null,
+    lng: lngStr ? Number(lngStr) : null,
+  };
+});
 
 export const DEFAULT_CITY_IDS: readonly string[] = [
   'london-europe-london',
@@ -237,7 +235,10 @@ const TZ_ABBR_OVERRIDES: Record<string, string> = {
   'Asia/Seoul': 'KST',
 };
 
-const TZ_FALLBACK_MAP: Map<string, CityEntry> = (() => {
+let cachedTzFallbackMap: Map<string, CityEntry> | null = null;
+
+function getTzFallbackMap(): Map<string, CityEntry> {
+  if (cachedTzFallbackMap) return cachedTzFallbackMap;
   const m = new Map<string, CityEntry>();
   for (const c of CURATED_CITIES) {
     if (c.lat != null && c.lng != null && !m.has(c.tz)) {
@@ -246,8 +247,9 @@ const TZ_FALLBACK_MAP: Map<string, CityEntry> = (() => {
   }
   const kolkata = m.get('Asia/Kolkata');
   if (kolkata) m.set('Asia/Calcutta', kolkata);
+  cachedTzFallbackMap = m;
   return m;
-})();
+}
 
 let cachedSupportedZones: string[] | null = null;
 
@@ -273,7 +275,7 @@ export function getLocalTimeZone(): string {
 }
 
 export function inferLocationFromTimeZone(tz: string): SkyLocation {
-  const city = TZ_FALLBACK_MAP.get(tz);
+  const city = getTzFallbackMap().get(tz);
   if (city && city.lat != null && city.lng != null) {
     return { name: city.name, lat: city.lat, lng: city.lng, src: 'tz' };
   }
@@ -297,7 +299,7 @@ export function getTimeZoneInfo(
   const part = (style: 'short' | 'long'): string => {
     try {
       return (
-        new Intl.DateTimeFormat('en-GB', { timeZoneName: style })
+        getFormatter(undefined, { timeZoneName: style })
           .formatToParts(date)
           .find((p) => p.type === 'timeZoneName')?.value || ''
       );

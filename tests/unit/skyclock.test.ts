@@ -27,7 +27,10 @@ describe('mountSkyClock & <sky-clock>', () => {
     expect(ctrl.getMode()).toBe('light');
     expect(ctrl.getResolvedTheme()).toBe('light');
     expect(document.documentElement.dataset.theme).toBe('light');
-    expect(host.querySelector('.sc-btn')).not.toBeNull();
+    const triggerBtn = host.querySelector<HTMLButtonElement>('.sc-btn');
+    expect(triggerBtn).not.toBeNull();
+    expect(triggerBtn!.hasAttribute('aria-label')).toBe(false);
+    expect(triggerBtn!.textContent).toContain('theme: Light');
     expect(document.querySelectorAll('.sc-popover').length).toBe(1);
     expect(document.querySelectorAll('.sc-hover').length).toBe(1);
 

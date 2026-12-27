@@ -30,11 +30,10 @@
     "semantic_hash": "bf2479851f6c525db8c943b7294cd058"
   },
   "demo/demo.css": {
-    "mtime": 1798337526.375947,
-    "seen": 1798338613.9539347,
-    "ast_hash": "c4e108bcb09879252ac461eb1f7db42c",
-    "semantic_hash": "c4e108bcb09879252ac461eb1f7db42c",
-    "ast_empty": true
+    "mtime": 1798339907.5977898,
+    "seen": 1798340269.5448241,
+    "ast_hash": "60fbccb6089ed6bb86c058a6fcd5f5e5",
+    "semantic_hash": ""
   },
   "demo/main.ts": {
     "mtime": 1798337793.1188958,
@@ -67,10 +66,10 @@
     "semantic_hash": "2e1055e6c3d95aedf0550cb588ffc784"
   },
   "src/cities.ts": {
-    "mtime": 1798338338.4362535,
-    "seen": 1798338613.9555292,
-    "ast_hash": "1e757693463540576776edf6de31beaf",
-    "semantic_hash": "1e757693463540576776edf6de31beaf"
+    "mtime": 1798339737.803542,
+    "seen": 1798340269.5448241,
+    "ast_hash": "6ff4cc240909a551f7369ceb9a7622dd",
+    "semantic_hash": ""
   },
   "src/element.ts": {
     "mtime": 1798337486.6373403,
@@ -103,10 +102,10 @@
     "semantic_hash": "f1c650b34ff47bf4249c0664412cdd99"
   },
   "src/skyclock.ts": {
-    "mtime": 1798338338.3043003,
-    "seen": 1798338613.9580696,
-    "ast_hash": "a3436a1963cd2949724af44960ea4550",
-    "semantic_hash": "a3436a1963cd2949724af44960ea4550"
+    "mtime": 1798339737.9445832,
+    "seen": 1798340269.5448241,
+    "ast_hash": "c202106c35199934c3fd1d441b70c567",
+    "semantic_hash": ""
   },
   "src/storage.ts": {
     "mtime": 1798337685.1490352,
@@ -115,11 +114,10 @@
     "semantic_hash": "175bbf48a6e536f8e98c51dacdef9045"
   },
   "src/styles/skyclock.css": {
-    "mtime": 1798338338.5561717,
-    "seen": 1798338613.958574,
-    "ast_hash": "1d4e5c2cf5dfc21da20219d111eba0c9",
-    "semantic_hash": "1d4e5c2cf5dfc21da20219d111eba0c9",
-    "ast_empty": true
+    "mtime": 1798339907.4421425,
+    "seen": 1798340269.5448241,
+    "ast_hash": "63294e763a0ad1dab561dbf8100a9531",
+    "semantic_hash": ""
   },
   "src/theme.ts": {
     "mtime": 1798337251.8377237,
@@ -140,10 +138,10 @@
     "semantic_hash": "f9f7acb37e9f4af973ae2e123a050528"
   },
   "tests/e2e/skyclock.spec.ts": {
-    "mtime": 1798338338.9372542,
-    "seen": 1798338613.9595869,
-    "ast_hash": "1d85eec357316f2876eeb6ffea879a34",
-    "semantic_hash": "1d85eec357316f2876eeb6ffea879a34"
+    "mtime": 1798339794.3220367,
+    "seen": 1798340269.5448241,
+    "ast_hash": "1da08b5fd9a59b2678b5a3945af73751",
+    "semantic_hash": ""
   },
   "tests/unit/astronomy.test.ts": {
     "mtime": 1798337580.4480166,
@@ -152,10 +150,10 @@
     "semantic_hash": "018961167ea835329030e9ec639754a9"
   },
   "tests/unit/cities.test.ts": {
-    "mtime": 1798337580.5703783,
-    "seen": 1798338613.9595869,
-    "ast_hash": "bf3f270638d6003702a215412d92b727",
-    "semantic_hash": "bf3f270638d6003702a215412d92b727"
+    "mtime": 1798339778.7944694,
+    "seen": 1798340269.5448241,
+    "ast_hash": "85aeff79de00d2ee995e91853c50dcd5",
+    "semantic_hash": ""
   },
   "tests/unit/setup.ts": {
     "mtime": 1798337710.3463495,
@@ -164,10 +162,10 @@
     "semantic_hash": "e0bbaffc392ffb3a1c8c29ebbbfaaba8"
   },
   "tests/unit/skyclock.test.ts": {
-    "mtime": 1798337580.8240921,
-    "seen": 1798338613.9605858,
-    "ast_hash": "5b701f5ab6e8bb7bdaa40f5ed078d005",
-    "semantic_hash": "5b701f5ab6e8bb7bdaa40f5ed078d005"
+    "mtime": 1798339778.9329808,
+    "seen": 1798340269.5448241,
+    "ast_hash": "db1a986347ef33f303df2a03b3f2d9e4",
+    "semantic_hash": ""
   },
   "tests/unit/theme.test.ts": {
     "mtime": 1798337580.6991973,
@@ -188,10 +186,10 @@
     "semantic_hash": "9f32822ad502e15f296a9bff8fa86810"
   },
   "vite.config.demo.ts": {
-    "mtime": 1798337147.589595,
-    "seen": 1798338613.9621034,
-    "ast_hash": "101e09c3aa0e831ab75284243c75c93a",
-    "semantic_hash": "101e09c3aa0e831ab75284243c75c93a"
+    "mtime": 1798339778.6386902,
+    "seen": 1798340269.5448241,
+    "ast_hash": "532b3a063f5efef0ee449503a34bccbb",
+    "semantic_hash": ""
   },
   "vite.config.ts": {
     "mtime": 1798338338.6737118,
@@ -204,6 +202,78 @@
     "seen": 1798338613.963123,
     "ast_hash": "f747e5848ef707d8bcf5c08ad515d670",
     "semantic_hash": "f747e5848ef707d8bcf5c08ad515d670"
+  },
+  ".github/PULL_REQUEST_TEMPLATE.md": {
+    "mtime": 1798337621.1559813,
+    "seen": 1798340269.5448241,
+    "ast_hash": "82d658aef3289cfbe3bc6881a6c5b8b5",
+    "semantic_hash": ""
+  },
+  "CHANGELOG.md": {
+    "mtime": 1798337619.0948167,
+    "seen": 1798340269.5448241,
+    "ast_hash": "5e5612953e995b2ed7fa62957a003901",
+    "semantic_hash": ""
+  },
+  "CODE_OF_CONDUCT.md": {
+    "mtime": 1798337619.713538,
+    "seen": 1798340269.5448241,
+    "ast_hash": "364bacd666199820f9c7bf3235371877",
+    "semantic_hash": ""
+  },
+  "CONTRIBUTING.md": {
+    "mtime": 1798338337.8246539,
+    "seen": 1798340269.5448241,
+    "ast_hash": "ac1f59c78f761e0203c13993087a2081",
+    "semantic_hash": ""
+  },
+  "README.md": {
+    "mtime": 1798339794.6184132,
+    "seen": 1798340269.5448241,
+    "ast_hash": "94b1b64157248f6c240e935e5e4f8d1c",
+    "semantic_hash": ""
+  },
+  "SECURITY.md": {
+    "mtime": 1798338337.947651,
+    "seen": 1798340269.5448241,
+    "ast_hash": "7effe69ec7bd7e17ee7e56c198a2709a",
+    "semantic_hash": ""
+  },
+  "THIRD_PARTY_NOTICES.md": {
+    "mtime": 1798338338.0657969,
+    "seen": 1798340269.5448241,
+    "ast_hash": "aa032d88334645cbb899dbcd954526a0",
+    "semantic_hash": ""
+  },
+  "demo/index.html": {
+    "mtime": 1798339778.3162825,
+    "seen": 1798340269.5448241,
+    "ast_hash": "1fc0187d2deaa8d12cc91ff432a46cfa",
+    "semantic_hash": ""
+  },
+  "docs/screenshots/sky-dark.png": {
+    "mtime": 1798339957.1227317,
+    "seen": 1798340269.5448241,
+    "ast_hash": "fa0b8228c8553118a47c20ffe5281811",
+    "semantic_hash": ""
+  },
+  "docs/screenshots/sky-glass.png": {
+    "mtime": 1798339959.1741483,
+    "seen": 1798340269.5448241,
+    "ast_hash": "dec3a6e04ad6552515195b78e13799d7",
+    "semantic_hash": ""
+  },
+  "docs/screenshots/sky-light.png": {
+    "mtime": 1798339956.5626545,
+    "seen": 1798340269.5448241,
+    "ast_hash": "83b4b78f573fba64f2a6898980a090d0",
+    "semantic_hash": ""
+  },
+  "docs/screenshots/world-map.png": {
+    "mtime": 1798339957.769819,
+    "seen": 1798340269.5448241,
+    "ast_hash": "4ba9f88010b13134936f8108e48de361",
+    "semantic_hash": ""
   },
   "package-lock.json": {
     "mtime": 1798337661.8593626,

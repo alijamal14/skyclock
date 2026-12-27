@@ -16,6 +16,7 @@ import {
   getRelativeZone,
   getTimeZoneInfo,
   inferLocationFromTimeZone,
+  isoDay,
   isValidTimeZone,
   resolveDefaultCities,
   searchCities,
@@ -41,6 +42,35 @@ import type {
 type WorldMapModule = typeof import('./world-map');
 
 let instanceCounter = 0;
+let cachedShortDateDay = '';
+let cachedShortDateText = '';
+let cachedLongDateDay = '';
+let cachedLongDateText = '';
+
+function getFormattedShortDate(now: Date): string {
+  const key = isoDay(now);
+  if (key !== cachedShortDateDay) {
+    cachedShortDateDay = key;
+    cachedShortDateText = now
+      .toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })
+      .replace(',', '');
+  }
+  return cachedShortDateText;
+}
+
+function getFormattedLongDate(now: Date): string {
+  const key = isoDay(now);
+  if (key !== cachedLongDateDay) {
+    cachedLongDateDay = key;
+    cachedLongDateText = now.toLocaleDateString(undefined, {
+      weekday: 'long',
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric',
+    });
+  }
+  return cachedLongDateText;
+}
 
 const PHASE_ICON: Record<SunPhase, IconName> = {
   day: 'sun',
@@ -151,10 +181,10 @@ export function mountSkyClock(
   btn.setAttribute('aria-haspopup', 'dialog');
   btn.setAttribute('aria-expanded', 'false');
   btn.setAttribute('aria-describedby', hoverId);
-  btn.setAttribute('aria-label', 'Theme, local time, sun and moon');
   btn.innerHTML =
-    '<span class="sc-mw"><span class="sc-mini"></span><span class="sc-badge"></span></span>' +
-    '<span class="sc-txt" aria-hidden="true"><b class="sc-time"><span class="sc-hm"></span><span class="sc-ap"></span></b><small class="sc-dt"></small></span>';
+    '<span class="sc-mw" aria-hidden="true"><span class="sc-mini"></span><span class="sc-badge"></span></span>' +
+    '<span class="sc-txt"><b class="sc-time"><span class="sc-hm"></span> <span class="sc-ap"></span></b> <small class="sc-dt"></small></span>' +
+    '<span class="sc-sr-only"></span>';
 
   const statusEl = document.createElement('div');
   statusEl.className = `sc-status${isGlass ? ' sc-glass' : ''}`;
@@ -430,9 +460,7 @@ export function mountSkyClock(
     const ap = btn.querySelector('.sc-ap');
     if (ap && ap.textContent !== k.ap) ap.textContent = k.ap;
 
-    const shortDate = now
-      .toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })
-      .replace(',', '');
+    const shortDate = getFormattedShortDate(now);
     const dtStr = `${shortDate} · ${tz.abbr}`;
     const dtEl = btn.querySelector('.sc-dt');
     if (dtEl && dtEl.textContent !== dtStr) dtEl.textContent = dtStr;
@@ -442,10 +470,10 @@ export function mountSkyClock(
       currentMode === 'system' || currentMode === 'dynamic' || currentMode === 'auto'
         ? ` (${currentResolved} now)`
         : '';
-    const label = `${k.t}${k.ap ? ` ${k.ap}` : ''}, theme: ${modeName}${resolvedSuffix}. Local time, sun and moon. Select for details.`;
-    if (btn.title !== label) {
-      btn.title = label;
-      btn.setAttribute('aria-label', label);
+    const srText = `, theme: ${modeName}${resolvedSuffix}. Local time, sun and moon.`;
+    const srEl = btn.querySelector('.sc-sr-only');
+    if (srEl && srEl.textContent !== srText) {
+      srEl.textContent = srText;
     }
   }
 
@@ -498,7 +526,7 @@ export function mountSkyClock(
 
     return `<div class="sc-h-head"><span class="sc-h-ico sc-h-ico-${phase}">${iconSvg(PHASE_ICON[phase])}</span>
       <div class="sc-h-main"><div class="sc-h-time"><span class="sc-odo"></span><small class="sc-wc-ap"></small></div><div class="sc-h-date">${escHtml(
-        now.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }),
+        getFormattedLongDate(now),
       )}</div><div class="sc-h-tz">${escHtml(snap.loc.name)} · ${escHtml(tz.long || tz.abbr)} · ${escHtml(tz.utc)}</div></div></div>
       ${worldSection}
       <div class="sc-h-foot"><span>${formatNextSolarEvent(now, snap.loc)}</span><span>${escHtml(modeMeta[currentMode][0])} theme</span></div>`;
@@ -1004,12 +1032,7 @@ export function mountSkyClock(
     rollText(pop.querySelector('.sc-clock-time .sc-odo'), k.t, prefersReducedMotion());
     const ap = pop.querySelector('.sc-clock-ap');
     if (ap && ap.textContent !== k.ap) ap.textContent = k.ap;
-    const dt = now.toLocaleDateString(undefined, {
-      weekday: 'long',
-      day: 'numeric',
-      month: 'long',
-      year: 'numeric',
-    });
+    const dt = getFormattedLongDate(now);
     const dtEl = pop.querySelector('.sc-clock-date');
     if (dtEl && dtEl.textContent !== dt) dtEl.textContent = dt;
   }

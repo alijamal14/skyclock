@@ -15,6 +15,7 @@ describe('cities & timezones', () => {
     expect(isValidTimeZone('Europe/London')).toBe(true);
     expect(isValidTimeZone('UTC')).toBe(true);
     expect(isValidTimeZone('Invalid/Timezone_XYZ')).toBe(false);
+    expect(CURATED_CITIES.every((c) => isValidTimeZone(c.tz))).toBe(true);
   });
 
   it('formats 12h and 24h clock strings consistently', () => {

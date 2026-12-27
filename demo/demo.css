@@ -1,4 +1,5 @@
 :root {
+  color-scheme: light;
   --bg: #f5f7fb;
   --surface: #ffffff;
   --surface-2: #eef2f8;
@@ -6,12 +7,15 @@
   --text: #0f172a;
   --text-2: #475569;
   --accent: #2563eb;
+  --btn-bg: #2563eb;
+  --btn-bg-hover: #1d4ed8;
   --code-bg: #0f172a;
   --code-text: #e2e8f0;
 }
 
 [data-theme="dark"],
 .dark {
+  color-scheme: dark;
   --bg: #080c14;
   --surface: #111827;
   --surface-2: #1a2334;
@@ -19,6 +23,8 @@
   --text: #f1f5f9;
   --text-2: #94a3b8;
   --accent: #60a5fa;
+  --btn-bg: #2563eb;
+  --btn-bg-hover: #1d4ed8;
   --code-bg: #060911;
   --code-text: #e2e8f0;
 }
@@ -34,7 +40,6 @@ body {
   color: var(--text);
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   line-height: 1.55;
-  transition: background 220ms ease, color 220ms ease;
 }
 
 .topbar {
@@ -50,6 +55,7 @@ body {
   display: flex;
   align-items: center;
   gap: 20px;
+  min-height: 60px;
   max-width: 1080px;
   margin: 0 auto;
   padding: 12px 20px;
@@ -100,6 +106,9 @@ body {
 
 .topbar-right {
   margin-left: auto;
+  display: flex;
+  align-items: center;
+  min-height: 36px;
 }
 
 .page {
@@ -160,8 +169,12 @@ h1 {
 
 .btn-primary {
   border: 0;
-  background: var(--accent);
+  background: var(--btn-bg);
   color: #ffffff;
+}
+
+.btn-primary:hover {
+  background: var(--btn-bg-hover);
 }
 
 .btn-secondary {
@@ -198,6 +211,8 @@ h1 {
 }
 
 .status-strip b {
+  display: inline-block;
+  min-width: 64px;
   color: var(--text);
   text-transform: capitalize;
 }
@@ -294,6 +309,9 @@ h1 {
 .card-stage {
   margin-top: auto;
   padding-top: 8px;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
 }
 
 .code-grid {
@@ -308,7 +326,7 @@ h1 {
   background: var(--surface);
 }
 
-.code-card h4 {
+.code-card h3 {
   margin: 0 0 10px;
   font-size: 14px;
 }
