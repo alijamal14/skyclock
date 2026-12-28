@@ -7,6 +7,8 @@ export default defineConfig({
   reporter: [['list']],
   use: {
     baseURL: 'http://127.0.0.1:4173',
+    timezoneId: 'Asia/Karachi',
+    locale: 'en-US',
     viewport: { width: 1280, height: 800 },
     deviceScaleFactor: 2,
     trace: 'retain-on-failure',

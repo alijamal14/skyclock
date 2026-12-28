@@ -66,7 +66,18 @@ export function formatClockParts(
   tz: string | undefined,
   showSeconds = false,
   use12h = true,
+  locale?: string,
 ): { t: string; ap: string } {
+  if (locale) {
+    const parts = getFormatter(tz, {
+      hour: use12h ? 'numeric' : '2-digit', minute: '2-digit', second: showSeconds ? '2-digit' : undefined,
+      hourCycle: use12h ? 'h12' : 'h23',
+    }, locale).formatToParts(date);
+    return {
+      t: parts.filter(p => p.type !== 'dayPeriod').map(p => p.value).join('').trim(),
+      ap: parts.find(p => p.type === 'dayPeriod')?.value ?? '',
+    };
+  }
   const z = getZoneParts(date, tz);
   const hourStr = use12h ? String(z.h % 12 || 12) : pad2(z.h);
   const secStr = showSeconds ? `:${pad2(z.s)}` : '';
@@ -215,6 +226,8 @@ Brisbane|Australia|Australia/Brisbane|-27.47|153.03
 Adelaide|Australia|Australia/Adelaide|-34.93|138.60
 Perth|Australia|Australia/Perth|-31.95|115.86
 Auckland|New Zealand|Pacific/Auckland|-36.85|174.76
+Tromsø|Norway|Europe/Oslo|69.65|18.96
+Utqiaġvik|United States|America/Anchorage|71.29|-156.79
 UTC|Coordinated Universal Time|UTC||`;
 
 export const CURATED_CITIES: readonly CityEntry[] = RAW_CITIES.split('\n').map((line) => {
@@ -345,6 +358,7 @@ function normalizeSearch(s: string): string {
     .toLowerCase()
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
+    .replace(/ø/g, 'o')
     .replace(/_/g, ' ');
 }
 

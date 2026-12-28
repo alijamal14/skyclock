@@ -1,3 +1,4 @@
+import { getZoneParts } from './cities';
 import SunCalc from 'suncalc';
 import type {
   PolarDayState,
@@ -44,9 +45,7 @@ export function getSkySnapshot(date: Date, loc: SkyLocation): SkySnapshot {
   const sp = SunCalc.getPosition(date, loc.lat, loc.lng);
   const mp = SunCalc.getMoonPosition(date, loc.lat, loc.lng);
   const mi = SunCalc.getMoonIllumination(date);
-  const noon = new Date(date);
-  noon.setHours(12, 0, 0, 0);
-  const times = SunCalc.getTimes(noon, loc.lat, loc.lng) as unknown as SunTimesResult;
+  const times = getSunTimes(date, loc);
 
   return {
     date,
@@ -61,10 +60,93 @@ export function getSkySnapshot(date: Date, loc: SkyLocation): SkySnapshot {
   };
 }
 
-export function getSunTimes(date: Date, loc: Pick<SkyLocation, 'lat' | 'lng'>): SunTimesResult {
-  const noon = new Date(date);
-  noon.setHours(12, 0, 0, 0);
-  return SunCalc.getTimes(noon, loc.lat, loc.lng) as unknown as SunTimesResult;
+export function getSunTimes(date: Date, loc: Place): SunTimesResult {
+  // Preserve the original noon-centred pair for callers without a named zone.
+  if (!loc.tz) {
+    const noon = new Date(date);
+    noon.setHours(12, 0, 0, 0);
+    return SunCalc.getTimes(noon, loc.lat, loc.lng) as unknown as SunTimesResult;
+  }
+  const times = solarDay(date, loc).times;
+  return Object.fromEntries(
+    Object.entries(times).map(([key, value]) => [key, new Date(value)]),
+  ) as unknown as SunTimesResult;
+}
+
+type Place = Pick<SkyLocation, 'lat' | 'lng' | 'tz'>;
+interface SolarDay {
+  start: number;
+  end: number;
+  events: {kind: 'sunrise' | 'sunset'; at: Date}[];
+  state: PolarDayState;
+  daylight: number;
+  times: SunTimesResult;
+}
+const days = new Map<string, SolarDay>();
+
+// Find the first instant of a civil date even when the offset changes at midnight.
+function boundary(day: number, tz?: string): number {
+  let lo = day - 18 * 36e5, hi = day + 18 * 36e5;
+  while (hi - lo > 60000) {
+    const mid = Math.floor((hi + lo) / 120000) * 60000;
+    const z = getZoneParts(new Date(mid), tz);
+    if (Date.UTC(z.y, z.mo - 1, z.d) < day) lo = mid;
+    else hi = mid;
+  }
+  return hi;
+}
+
+export function solarDay(date: Date, loc: Place): SolarDay {
+  const z = getZoneParts(date, loc.tz);
+  const day = Date.UTC(z.y, z.mo - 1, z.d);
+  const key = [loc.lat, loc.lng, loc.tz, day].join('|');
+  const cached = days.get(key);
+  if (cached) return cached;
+  const start = boundary(day, loc.tz), end = boundary(day + 864e5, loc.tz);
+  const altitude = (ms: number) => getSunAltitudeDeg(new Date(ms), loc.lat, loc.lng);
+  const light = (ms: number) => altitude(ms) > -0.833;
+  const times = SunCalc.getTimes(new Date((start + end) / 2), loc.lat, loc.lng) as unknown as SunTimesResult;
+  const events: SolarDay['events'] = [];
+  // Include refined extrema so short polar nights between samples cannot disappear.
+  const points = [start];
+  for (let t = start; t < end; t += 36e5) {
+    const next = Math.min(end, t + 36e5);
+    const rising = altitude(t + 1000) > altitude(t);
+    if (rising !== (altitude(next) > altitude(next - 1000))) {
+      let a = t, b = next;
+      while (b - a > 1000) {
+        const delta = (b - a) / 3;
+        if ((altitude(a + delta) < altitude(b - delta)) === rising) a += delta;
+        else b -= delta;
+      }
+      points.push(Math.round((a + b) / 2));
+    }
+    points.push(next);
+  }
+  let last = start, lit = light(start), duration = 0;
+  for (const point of points) {
+    if (light(point) !== lit) {
+      let a = last, b = point;
+      while (b - a > 1) {
+        const mid = Math.floor((a + b) / 2);
+        if (light(mid) === lit) a = mid;
+        else b = mid;
+      }
+      if (lit) duration += b - last;
+      if (b < end) events.push({ kind: lit ? 'sunset' : 'sunrise', at: new Date(b) });
+      last = b;
+      lit = !lit;
+    }
+    if (lit) duration += point - last;
+    last = point;
+  }
+  times.sunrise = events.find(e => e.kind === 'sunrise')?.at ?? new Date(NaN);
+  times.sunset = events.find(e => e.kind === 'sunset')?.at ?? new Date(NaN);
+  const state = events.length ? 'normal' : light(start) ? 'midnight-sun' : 'polar-night';
+  const result: SolarDay = { start, end, events, state, times, daylight: Math.round(duration / 60000) };
+  if (days.size >= 48) days.delete(days.keys().next().value!);
+  days.set(key, result);
+  return result;
 }
 
 export function getSunAltitudeDeg(date: Date, lat: number, lng: number): number {
@@ -200,32 +282,8 @@ export function getCompassDirection(bearingDeg: number): string {
   return COMPASS_DIRS[idx] ?? 'north';
 }
 
-/**
- * Classifies polar conditions when sunrise or sunset is undefined for the given day.
- * Samples the solar altitude at 2-hour intervals across the UTC/local day.
- */
-export function getPolarDayState(
-  date: Date,
-  loc: Pick<SkyLocation, 'lat' | 'lng'>,
-  times?: SunTimesResult,
-): PolarDayState {
-  const t = times ?? getSunTimes(date, loc);
-  const validSunrise = !Number.isNaN(t.sunrise.getTime());
-  const validSunset = !Number.isNaN(t.sunset.getTime());
-  if (validSunrise && validSunset) return 'normal';
-
-  const start = new Date(date);
-  start.setHours(0, 0, 0, 0);
-  let maxAlt = -90;
-  let minAlt = 90;
-  for (let h = 0; h <= 24; h += 2) {
-    const alt = getSunAltitudeDeg(new Date(start.getTime() + h * 36e5), loc.lat, loc.lng);
-    if (alt > maxAlt) maxAlt = alt;
-    if (alt < minAlt) minAlt = alt;
-  }
-  if (minAlt > -0.833) return 'midnight-sun';
-  if (maxAlt <= -0.833) return 'polar-night';
-  return 'normal';
+export function getPolarDayState(date: Date, loc: Place, _times?: SunTimesResult): PolarDayState {
+  return solarDay(date, loc).state;
 }
 
 /**

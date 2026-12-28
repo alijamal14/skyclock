@@ -1,18 +1,17 @@
 import {
   buildMoonLitPath,
-  getDayPartKey,
   getMoonPhaseKey,
   getPolarDayState,
   getSkySnapshot,
   getSunAltitudeDeg,
   getSunPhaseCategory,
-  getSunTimes,
+  solarDay,
   resolveDynamicTheme,
 } from './astronomy';
 import {
   CURATED_CITIES,
-  formatClockParts,
-  formatShortTime,
+  formatClockParts as clockParts,
+  getZoneOffsetMinutes,
   getLocalTimeZone,
   getRelativeZone,
   getTimeZoneInfo,
@@ -22,7 +21,7 @@ import {
   resolveDefaultCities,
   searchCities,
 } from './cities';
-import { fmtMsg, formatCompactDuration, resolveLocaleConfig } from './i18n';
+import { fmtMsg, formatCompactDuration, normalizeBaseLocale, onPackRegistered, resolveLocaleConfig } from './i18n';
 import { escHtml, iconSvg } from './icons';
 import { rollText } from './odometer';
 import { buildScrubberGradient, buildSkySceneSvg, paintSkySceneSvg } from './scene';
@@ -87,7 +86,7 @@ const FOCUSABLE_SELECTOR =
 
 function getFocusableElements(container: HTMLElement): HTMLElement[] {
   return [...container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)].filter((el) => {
-    if (el.closest('[hidden]')) return false;
+    if (el.tabIndex < 0 || el.closest('[hidden]') || getComputedStyle(el).display === 'none') return false;
     return true;
   });
 }
@@ -145,21 +144,39 @@ export function mountSkyClock(
     options.storageKeys,
   );
 
-  const { code: activeLocale, dir: activeDir, messages: msg } = resolveLocaleConfig(
+  let { code: activeLocale, dir: activeDir, messages: msg } = resolveLocaleConfig(
     options.locale,
     options.dir,
     options.messages,
   );
-  const phaseLabel: Record<SunPhase, string> = msg.phaseLabels;
+  const localName = (name: string) => msg.places && Object.hasOwn(msg.places, name)
+    ? msg.places[name]! : name;
+  const displayCity = (c: CityEntry) => CURATED_CITIES.some(x => x.id === c.id)
+    ? { ...c, name: localName(c.name), country: localName(c.country) } : c;
+  let translated = catalog.map(displayCity);
+  const formatClockParts = (date: Date, tz?: string, seconds = false, twelve = true) =>
+    clockParts(date, tz, seconds, twelve, activeLocale);
+  function formatShortTime(date: Date, twelve: boolean): string {
+    if (!Number.isFinite(+date)) return '--';
+    const loc = getLocation();
+    const k = formatClockParts(date, loc.tz, false, twelve);
+    const day = solarDay(date, loc);
+    const offset = getZoneOffsetMinutes(date, loc.tz);
+    const suffix = day.end - day.start > 864e5
+      ? ` UTC${offset < 0 ? '−' : '+'}${Math.floor(Math.abs(offset) / 60)}:${String(Math.abs(offset) % 60).padStart(2, '0')}` : '';
+    return [k.t, k.ap].filter(Boolean).join(' ') + suffix;
+  }
+  let phaseLabel: Record<SunPhase, string> = msg.phaseLabels;
 
   const modes: ThemeMode[] = [...(follow ? (['auto'] as const) : []), 'system', 'light', 'dark', 'dynamic'];
-  const modeMeta: Record<ThemeMode, [string, IconName, string]> = {
+  const getModes = (): Record<ThemeMode, [string, IconName, string]> => ({
     auto: [follow?.label || msg.modeAutoLabel, follow?.icon || 'branch', follow?.hint || msg.modeAutoHint],
     system: [msg.modeSystemLabel, 'monitor', msg.modeSystemHint],
     light: [msg.modeLightLabel, 'sun', msg.modeLightHint],
     dark: [msg.modeDarkLabel, 'moon', msg.modeDarkHint],
     dynamic: [msg.modeDynamicLabel, 'sunrise', msg.modeDynamicHint],
-  };
+  });
+  let modeMeta = getModes();
 
   const resolvedLabel = (r: ResolvedTheme): string =>
     r === 'light' ? msg.resolvedLight : msg.resolvedDark;
@@ -168,6 +185,7 @@ export function mountSkyClock(
   const { signal } = life;
 
   const localTz = getLocalTimeZone();
+  let tzDay = isoDay(new Date());
   let cachedTzInfo: ReturnType<typeof getTimeZoneInfo> | null = null;
   let cachedLoc: SkyLocation | null = null;
   let previewDate: Date | null = null;
@@ -213,6 +231,7 @@ export function mountSkyClock(
   btn.type = 'button';
   btn.className = 'sc-btn';
   btn.setAttribute('aria-haspopup', 'dialog');
+  btn.setAttribute('aria-controls', popId);
   btn.setAttribute('aria-expanded', 'false');
   btn.setAttribute('aria-describedby', hoverId);
   btn.innerHTML =
@@ -255,6 +274,11 @@ export function mountSkyClock(
     noticeTimer = window.setTimeout(() => statusEl.replaceChildren(), 4500);
   }
 
+  function automaticLocation(): SkyLocation {
+    const loc = inferLocationFromTimeZone(localTz);
+    return { ...loc, name: localName(loc.name), tz: localTz };
+  }
+
   function getLocation(): SkyLocation {
     if (options.location && Number.isFinite(options.location.lat) && Number.isFinite(options.location.lng)) {
       return {
@@ -262,6 +286,9 @@ export function mountSkyClock(
         lat: options.location.lat,
         lng: options.location.lng,
         src: 'custom',
+        tz: options.location.tz && isValidTimeZone(options.location.tz) ? options.location.tz :
+          catalog.find(c => c.lat != null && c.lng != null &&
+            Math.abs(c.lat - options.location!.lat) < 0.25 && Math.abs(c.lng - options.location!.lng) < 0.25)?.tz ?? localTz,
       };
     }
     if (cachedLoc) return cachedLoc;
@@ -269,8 +296,11 @@ export function mountSkyClock(
       try {
         const raw = JSON.parse(store.get(keys.location) || 'null');
         if (raw && Number.isFinite(raw.lat) && Number.isFinite(raw.lng)) {
+          const saved = translated.find(c => c.id === raw.id);
           cachedLoc = {
-            name: String(raw.name || msg.yourLocation),
+            id: saved?.id,
+            tz: saved?.tz ?? localTz,
+            name: saved?.name ?? String(raw.name || msg.yourLocation),
             lat: Number(raw.lat),
             lng: Number(raw.lng),
             src: 'device',
@@ -281,7 +311,7 @@ export function mountSkyClock(
         /* ignore malformed stored location */
       }
     }
-    cachedLoc = inferLocationFromTimeZone(localTz);
+    cachedLoc = automaticLocation();
     return cachedLoc;
   }
 
@@ -320,6 +350,7 @@ export function mountSkyClock(
     }
 
     const commit = () => {
+      if (signal.aborted || currentMode !== mode || currentResolved !== resolved) return;
       syncSurfaceTheme(resolved);
       if (manageDocument) {
         applyThemeToElement(themeTarget, mode, resolved, {
@@ -396,9 +427,12 @@ export function mountSkyClock(
           lat: typeof c.lat === 'number' ? c.lat : null,
           lng: typeof c.lng === 'number' ? c.lng : null,
           pin: Boolean(c.pin),
-        }));
+        })).map(c => {
+          const known = translated.find(x => x.id === c.id);
+          return known ? { ...c, name: known.name, country: known.country } : c;
+        });
     } else {
-      worldList = resolveDefaultCities(options.defaultCities, catalog);
+      worldList = resolveDefaultCities(options.defaultCities, translated);
     }
     return worldList;
   }
@@ -410,8 +444,8 @@ export function mountSkyClock(
       JSON.stringify(
         worldList.map(({ id, name, country, tz, lat, lng, pin }) => ({
           id,
-          name,
-          country,
+          name: catalog.find(c => c.id === id)?.name ?? name,
+          country: catalog.find(c => c.id === id)?.country ?? country,
           tz,
           lat,
           lng,
@@ -422,8 +456,9 @@ export function mountSkyClock(
   }
 
   function getHereEntry(): CityEntry {
-    const loc = getLocation();
-    const match = catalog.find((c) => c.tz === localTz && c.name === loc.name);
+    const sky = getLocation();
+    const loc = sky.src === 'device' && !sky.id ? sky : automaticLocation();
+    const match = translated.find((c) => c.tz === localTz && c.name === loc.name);
     return {
       id: 'here',
       name: loc.name,
@@ -490,6 +525,10 @@ export function mountSkyClock(
   /* ---- Header Button ---- */
   function tickButton(): void {
     const now = new Date();
+    if (tzDay !== isoDay(now)) {
+      tzDay = isoDay(now);
+      cachedTzInfo = null;
+    }
     const tz = cachedTzInfo ?? (cachedTzInfo = getTimeZoneInfo(now, localTz, activeLocale));
     const k = formatClockParts(now, undefined, false, use12h);
     rollText(btn.querySelector('.sc-hm'), k.t, prefersReducedMotion());
@@ -528,29 +567,21 @@ export function mountSkyClock(
 
   /* ---- Hover Tooltip ---- */
   function formatNextSolarEvent(now: Date, loc: SkyLocation): string {
-    const today = getSunTimes(now, loc);
-    const polar = getPolarDayState(now, loc, today);
-    if (polar === 'midnight-sun') {
-      return `${iconSvg('sun')}${escHtml(msg.polarDay)}`;
-    }
-    if (polar === 'polar-night') {
-      return `${iconSvg('moon')}${escHtml(msg.polarNight)}`;
-    }
-    const tomorrow = getSunTimes(new Date(now.getTime() + 864e5), loc);
-    const candidates: Array<['sunrise' | 'sunset', Date]> = [
-      ['sunrise', today.sunrise],
-      ['sunset', today.sunset],
-      ['sunrise', tomorrow.sunrise],
-    ];
-    const next = candidates.find(([, d]) => !Number.isNaN(d.getTime()) && d > now);
-    if (!next) return '';
-    const mins = Math.round((next[1].getTime() - now.getTime()) / 6e4);
+    const today = solarDay(now, loc);
+    if (today.state === 'midnight-sun') return iconSvg('sun') + escHtml(msg.polarDay);
+    if (today.state === 'polar-night') return iconSvg('moon') + escHtml(msg.polarNight);
+    const tomorrow = solarDay(new Date(today.end), loc);
+    const next = today.events.find(e => e.at > now) ?? tomorrow.events[0];
+    if (!next) return escHtml(tomorrow.state === 'midnight-sun' ? msg.polarDay : msg.polarNight);
+    const mins = Math.ceil((+next.at - +now) / 60000);
     const dur = formatCompactDuration(mins, msg);
     const text =
-      next[0] === 'sunset'
+      next.kind === 'sunset'
         ? fmtMsg(msg.sunsetIn, { dur })
         : fmtMsg(msg.sunriseIn, { dur });
-    return `${iconSvg(next[0])}${escHtml(text)}`;
+    const date = +next.at >= today.end
+      ? next.at.toLocaleDateString(activeLocale, { timeZone: loc.tz, weekday: 'short', day: 'numeric' }) : '';
+    return `<span title="${escHtml([date, text].filter(Boolean).join(' · '))}">${iconSvg(next.kind)}${escHtml(text)}${date ? `<span class="sc-sr-only"> ${escHtml(date)}</span>` : ''}</span>`;
   }
 
   function buildHoverHtml(): string {
@@ -575,7 +606,7 @@ export function mountSkyClock(
     return `<div class="sc-h-head"><span class="sc-h-ico sc-h-ico-${phase}">${iconSvg(PHASE_ICON[phase])}</span>
       <div class="sc-h-main"><div class="sc-h-time"><span class="sc-odo"></span><small class="sc-wc-ap"></small></div><div class="sc-h-date">${escHtml(
         getFormattedLongDate(now, activeLocale),
-      )}</div><div class="sc-h-tz">${escHtml(snap.loc.name)} · ${escHtml(tz.long || tz.abbr)} · ${escHtml(tz.utc)}</div></div></div>
+      )}</div><div class="sc-h-tz">${escHtml(getHereEntry().name)} · ${escHtml(tz.long || tz.abbr)} · ${escHtml(tz.utc)}</div></div></div>
       ${worldSection}
       <div class="sc-h-foot"><span>${formatNextSolarEvent(now, snap.loc)}</span><span>${escHtml(
         fmtMsg(msg.hoverThemeSuffix, { mode: modeMeta[currentMode][0] }),
@@ -753,7 +784,7 @@ export function mountSkyClock(
     const box = pop.querySelector<HTMLElement>('.sc-wc-sug');
     const inp = pop.querySelector<HTMLInputElement>('.sc-wc-search input');
     if (!box || !inp) return;
-    const now = new Date();
+    const now = getWorldTime();
     if (!worldSug.length) {
       const q = inp.value.trim();
       inp.removeAttribute('aria-activedescendant');
@@ -824,7 +855,7 @@ export function mountSkyClock(
       worldMapModule.paintWorldMap(pop, getWorldTime(), use12h, msg);
       worldMapModule.renderWorldMapPins(pop, [getHereEntry(), ...loadWorldClocks()]);
       const pinsGroup = box.querySelector('.sc-wm-pins');
-      pinsGroup?.addEventListener('mouseover', (e) => {
+      for (const event of ['mouseover', 'pointerdown']) pinsGroup?.addEventListener(event, (e) => {
         const pin = (e.target as Element | null)?.closest<SVGElement>('.sc-wm-pin');
         highlightCity(pop, pin?.dataset.id || null);
       });
@@ -858,6 +889,7 @@ export function mountSkyClock(
           worldList = list.filter((c) => c !== city);
           saveWorldClocks();
           renderWorldList(pop);
+          inp.focus();
         };
         if (prefersReducedMotion()) {
           commitDelete();
@@ -881,6 +913,9 @@ export function mountSkyClock(
       }
     });
 
+    for (const event of ['focusin', 'pointerdown']) {
+      ul.addEventListener(event, e => highlightCity(pop, (e.target as Element).closest<HTMLElement>('.sc-wc-row')?.dataset.id ?? null));
+    }
     ul.addEventListener('mouseover', (e) => {
       const row = (e.target as Element | null)?.closest<HTMLElement>('.sc-wc-row');
       highlightCity(pop, row?.dataset.id || null);
@@ -889,7 +924,9 @@ export function mountSkyClock(
 
     inp.addEventListener('input', () => {
       const existing = new Set(loadWorldClocks().map((c) => c.id));
-      worldSug = searchCities(inp.value, existing, catalog);
+      const matches = [...searchCities(inp.value, existing, translated),
+        ...searchCities(inp.value, existing, catalog).map(displayCity)];
+      worldSug = [...new Map(matches.map(c => [c.id, c])).values()].slice(0, 7);
       worldSel = worldSug.length ? 0 : -1;
       renderWorldSuggestions(pop);
     });
@@ -946,6 +983,7 @@ export function mountSkyClock(
     rng.addEventListener('input', () => {
       worldShift = Number(rng.value);
       showShift();
+      if (inp.value) renderWorldSuggestions(pop);
       cancelAnimationFrame(worldShiftRaf);
       worldShiftRaf = requestAnimationFrame(() => {
         tickWorldList(pop);
@@ -959,13 +997,14 @@ export function mountSkyClock(
       worldShift = 0;
       rng.value = '0';
       showShift();
+      if (inp.value) renderWorldSuggestions(pop);
       tickWorldList(pop);
       if (worldMapModule && enableWorldMap) {
         worldMapModule.paintWorldMap(pop, getWorldTime(), use12h, msg);
       }
     });
 
-    worldShift = 0;
+    rng.value = String(worldShift);
     showShift();
   }
 
@@ -1014,22 +1053,33 @@ export function mountSkyClock(
                 resolved: escHtml(resName),
               });
 
-    let where: string;
-    if (!allowGeolocation || loc.src === 'custom') {
-      where = escHtml(loc.name);
-    } else if (loc.src === 'device') {
-      where = `${escHtml(fmtMsg(msg.noteWhereDevice, { lat: loc.lat, lng: loc.lng }))} · <button type="button" class="sc-link-btn" data-sky-forget>${escHtml(msg.useTimeZoneInstead)}</button>`;
-    } else {
-      const desc =
-        loc.src === 'tz'
-          ? fmtMsg(msg.noteWhereTz, { name: loc.name })
-          : fmtMsg(msg.noteWhereApprox, { name: loc.name });
-      where = `${escHtml(desc)} · <button type="button" class="sc-link-btn" data-sky-locate>${iconSvg('locate')}${escHtml(msg.useMyLocation)}</button>`;
+    if (currentMode === 'dynamic' && polar === 'normal' && !options.messages?.noteDynamic) {
+      const day = solarDay(snap.date, loc);
+      const event = day.events.find(e => e.at > snap.date) ?? solarDay(new Date(day.end), loc).events[0];
+      if (event) {
+        const label = event.kind === 'sunrise' ? msg.sunrise : msg.sunset;
+        const theme = event.kind === 'sunrise' ? msg.modeLightLabel : msg.modeDarkLabel;
+        const date = +event.at >= day.end ? event.at.toLocaleDateString(activeLocale, { timeZone: loc.tz, weekday: 'short' }) : '';
+        const time = [date, formatShortTime(event.at, use12h)].filter(Boolean).join(' ');
+        const template = event.kind === 'sunrise' ? msg.nextLight : msg.nextDark;
+        if (template) return escHtml(fmtMsg(template, { time }));
+        return escHtml([msg.modeDynamicLabel, label + ' ' + time, theme].join(' · '));
+      }
     }
-    return `${lead}<span class="sc-where">${iconSvg('pin')}${fmtMsg(msg.noteWherePrefix, {
-      where,
-      local: escHtml(msg.noteLocalCalc),
-    })}</span>`;
+    return lead;
+  }
+
+  function locationPicker(loc: SkyLocation): string {
+    if (loc.src === 'custom') return '';
+    const origin = loc.id ? loc.tz : loc.src === 'device'
+      ? fmtMsg(msg.noteWhereDevice, { lat: loc.lat, lng: loc.lng })
+      : fmtMsg(loc.src === 'tz' ? msg.noteWhereTz : msg.noteWhereApprox, { name: loc.name });
+    return `<div class="sc-location" id="${uid}-location" hidden>
+      <input type="search" autocomplete="off" aria-label="${escHtml(msg.skyLocation!)}" placeholder="${escHtml(msg.skyLocation!)}">
+      <div class="sc-options"></div>
+      <button type="button" data-sky-forget>${iconSvg('refresh')}${escHtml(msg.automatic!)} · ${escHtml(automaticLocation().name)}</button>
+      ${allowGeolocation ? `<button type="button" data-sky-locate>${iconSvg('locate')}${escHtml(msg.useMyLocation)}</button>` : ''}
+      <small>${escHtml(origin || '')} · ${escHtml(msg.noteLocalCalc)}</small></div>`;
   }
 
   function buildPopoverHtml(initialTab: SkyClockTab): string {
@@ -1038,17 +1088,14 @@ export function mountSkyClock(
     const tz = cachedTzInfo ?? (cachedTzInfo = getTimeZoneInfo(now, localTz, activeLocale));
     const t = snap.times;
     const polar = getPolarDayState(now, snap.loc, t);
-    const minsOfDay = (d: Date) => d.getHours() * 60 + d.getMinutes();
-    const trk = buildScrubberGradient(now, snap.loc.lat, snap.loc.lng);
-    const tick = (key: 'sunrise' | 'solarNoon' | 'sunset', icon: IconName, label: string) => {
-      const d = t[key];
-      if (Number.isNaN(d.getTime())) return '';
-      return `<span style="left:${((minsOfDay(d) / 1440) * 100).toFixed(1)}%" title="${escHtml(label)}">${iconSvg(icon)}<em data-skyt="${key}">${formatShortTime(d, use12h)}</em></span>`;
-    };
-    const daylightMins =
-      !Number.isNaN(t.sunrise.getTime()) && !Number.isNaN(t.sunset.getTime())
-        ? Math.round((t.sunset.getTime() - t.sunrise.getTime()) / 6e4)
-        : null;
+    const day = solarDay(now, snap.loc);
+    const minsOfDay = (d: Date) => Math.floor((+d - day.start) / 60000);
+    const length = (day.end - day.start) / 60000;
+    const digits = new Intl.NumberFormat(activeLocale, { minimumIntegerDigits: 2, useGrouping: false });
+    const midnight = digits.format(0);
+    const axisEnd = digits.format(24);
+    const trk = buildScrubberGradient(now, snap.loc.lat, snap.loc.lng, snap.loc.tz);
+    const daylightMins = day.daylight;
     const daylightText =
       polar === 'midnight-sun'
         ? msg.polarDayDetail
@@ -1081,13 +1128,13 @@ export function mountSkyClock(
       : `<div class="sc-title">${iconSvg('sun')}<span>${escHtml(msg.tabSky)}</span></div>`;
 
     const dialogLabel = enableWorldClock ? msg.ariaDialogWithWorld : msg.ariaDialog;
-    const dayPartLabel = msg.dayParts[getDayPartKey(snap.sunAlt, now, t.solarNoon)];
+
     const moonPhaseLabel = msg.moonPhases[getMoonPhaseKey(snap.phase)];
     const litLabel = fmtMsg(msg.litPercent, { lit: Math.round(snap.frac * 100) });
 
     return `<div class="sc-pop" role="dialog" aria-label="${escHtml(dialogLabel)}">
       <div class="sc-tabs">${tabsHtml}
-        <div class="sc-seg sc-fmt" role="group" aria-label="${escHtml(msg.ariaClockFormat)}"><button type="button" data-fmt="12" aria-pressed="${use12h}">${escHtml(msg.unit12h)}</button><button type="button" data-fmt="24" aria-pressed="${!use12h}">${escHtml(msg.unit24h)}</button></div>
+        <button type="button" class="sc-close" aria-label="${escHtml(msg.close!)}">${iconSvg('x')}</button>
       </div>
       ${
         enableWorldClock
@@ -1097,43 +1144,48 @@ export function mountSkyClock(
       <div class="sc-panel" id="${uid}-p-sky" role="tabpanel"${enableWorldClock ? ` aria-labelledby="${uid}-t-sky"` : ''} ${tab === 'sky' ? '' : 'hidden'}>
         <div class="sc-stage">${buildSkySceneSvg(false, uid)}
           <div class="sc-stage-labels">
-            <span class="sc-chip sc-chip-l">${iconSvg('pin')}<span>${escHtml(snap.loc.name)}</span><i></i><span class="sc-ph">${escHtml(dayPartLabel)}</span></span>
+            <button type="button" class="sc-chip sc-chip-l" aria-label="${escHtml(msg.skyLocation!)} · ${escHtml(snap.loc.name)}" ${snap.loc.src === 'custom' ? 'disabled' : `aria-expanded="false" aria-controls="${uid}-location"`}>${iconSvg('pin')}<span>${escHtml(snap.loc.name)}</span></button>
             <span class="sc-chip sc-chip-r sc-next">${formatNextSolarEvent(now, snap.loc)}</span>
           </div>
           <span class="sc-prev" hidden>${iconSvg('clock')}${escHtml(msg.preview)} <b></b></span>
         </div>
-        <div class="sc-scrub">
-          <input type="range" min="0" max="1439" step="1" value="${minsOfDay(now)}" aria-label="${escHtml(msg.ariaScrubber)}" aria-valuetext="${formatShortTime(now, use12h)}" style="--sc-trk:linear-gradient(90deg, ${trk})">
-          <div class="sc-ticks">${tick('sunrise', 'sunrise', msg.sunrise)}${tick('solarNoon', 'sun', msg.solarNoon)}${tick('sunset', 'sunset', msg.sunset)}</div>
-          <div class="sc-sl"><span>00:00</span><span class="sc-hint">${escHtml(msg.dragToPreview)}</span><button type="button" class="sc-link-btn" data-sky-now hidden>${iconSvg('refresh')}${escHtml(msg.backToNow)}</button><span>24:00</span></div>
-        </div>
-        <div class="sc-clock"><b class="sc-clock-time" aria-hidden="true"><span class="sc-odo"></span><small class="sc-clock-ap"></small></b><div class="sc-clock-meta"><b class="sc-clock-date"></b><span>${escHtml(tz.long || tz.abbr)} · ${escHtml(tz.utc)}${tz.zone ? ` · ${escHtml(tz.zone)}` : ''}</span></div></div>
+        ${locationPicker(snap.loc)}
+        <div class="sc-clock"><b class="sc-clock-time" ><span class="sc-odo"></span><small class="sc-clock-ap"></small></b><div class="sc-clock-meta"><b class="sc-clock-date"></b><span class="sc-sr-only">${escHtml(tz.long || tz.abbr)}</span></div><div class="sc-seg sc-fmt" role="group" aria-label="${escHtml(msg.ariaClockFormat)}"><button type="button" data-fmt="12" aria-pressed="${use12h}">${escHtml(msg.unit12h)}</button><button type="button" data-fmt="24" aria-pressed="${!use12h}">${escHtml(msg.unit24h)}</button></div></div>
         <div class="sc-modes" role="radiogroup" aria-label="${escHtml(msg.ariaThemeGroup)}">${modes
           .map(
             (m) =>
               `<button type="button" role="radio" class="sc-mode" data-theme-mode="${m}" aria-checked="${currentMode === m}" tabindex="${currentMode === m ? 0 : -1}"><span class="sc-mode-check" aria-hidden="true">${iconSvg('check')}</span><span class="sc-sw sc-sw-${m}">${
-                m === 'dynamic' ? iconSvg('sun') + iconSvg('moon') : iconSvg(modeMeta[m][1])
+                m === 'dynamic' ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="9"/><path fill="currentColor" d="M12 3a9 9 0 0 0 0 18Z"/></svg>' : iconSvg(modeMeta[m][1])
               }</span><b>${escHtml(modeMeta[m][0])}</b><small>${escHtml(modeMeta[m][2])}</small></button>`,
           )
           .join('')}</div>
+        <p class="sc-note">${buildNoteHtml()}</p>
+        <button class="sc-disclose" type="button" aria-expanded="true" aria-controls="${uid}-more">${iconSvg('clock')}${escHtml(msg.details!)}<span aria-hidden="true">⌃</span></button>
+        <div class="sc-more" id="${uid}-more">
+        <div class="sc-place-date" ${snap.loc.tz === localTz ? 'hidden' : ''}>${escHtml(snap.loc.name)} · ${escHtml(now.toLocaleDateString(activeLocale, { timeZone: snap.loc.tz, weekday: 'short', month: 'short', day: 'numeric' }))}</div>
+        <div class="sc-scrub">
+          <input type="range" min="0" max="${length - 1}" step="1" value="${minsOfDay(now)}" aria-label="${escHtml(msg.ariaScrubber)}" aria-valuetext="${formatShortTime(now, use12h)}" style="--sc-trk:linear-gradient(90deg, ${trk})">
+
+          <div class="sc-sl"><span>${midnight}:${midnight}</span><span class="sc-hint">${escHtml(formatShortTime(new Date((day.start + day.end) / 2), use12h))}</span><button type="button" class="sc-link-btn" data-sky-now hidden>${iconSvg('refresh')}${escHtml(msg.backToNow)}</button><span>${axisEnd}:${midnight}</span></div>
+        </div>
         <div class="sc-facts">
           <div>${iconSvg('sunrise')}<span>${escHtml(msg.sunrise)}</span><b data-skyt="sunrise">${escHtml(sunriseText)}</b></div>
           <div>${iconSvg('sunset')}<span>${escHtml(msg.sunset)}</span><b data-skyt="sunset">${escHtml(sunsetText)}</b></div>
           <div>${iconSvg('clock')}<span>${escHtml(msg.daylight)}</span><b>${escHtml(daylightText)}</b></div>
           <div class="sc-mn">${moonIco}<span>${escHtml(moonPhaseLabel)}</span><b>${escHtml(litLabel)}</b></div>
         </div>
-        <p class="sc-note">${buildNoteHtml()}</p>
+        </div>
       </div>
     </div>`;
   }
 
   function tickPopoverClock(pop: Element): void {
     const now = new Date();
-    const k = formatClockParts(now, undefined, true, use12h);
+    const k = formatClockParts(now, undefined, false, use12h);
     rollText(pop.querySelector('.sc-clock-time .sc-odo'), k.t, prefersReducedMotion());
     const ap = pop.querySelector('.sc-clock-ap');
     if (ap && ap.textContent !== k.ap) ap.textContent = k.ap;
-    const dt = getFormattedLongDate(now, activeLocale);
+    const dt = getFormattedShortDate(now, activeLocale);
     const dtEl = pop.querySelector('.sc-clock-date');
     if (dtEl && dtEl.textContent !== dt) dtEl.textContent = dt;
   }
@@ -1143,8 +1195,17 @@ export function mountSkyClock(
     const isPreview = Boolean(previewDate);
     const pv = pop.querySelector<HTMLElement>('.sc-prev');
     const nx = pop.querySelector<HTMLElement>('.sc-next');
-    const ph = pop.querySelector('.sc-ph');
-    if (ph) ph.textContent = msg.dayParts[getDayPartKey(snap.sunAlt, date, snap.times.solarNoon)];
+    const range = pop.querySelector<HTMLInputElement>('.sc-scrub input');
+    if (range && !isPreview) {
+      range.value = String(Math.floor((+date - solarDay(date, snap.loc).start) / 60000));
+      range.setAttribute('aria-valuetext', formatShortTime(date, use12h));
+    }
+    const moon = pop.querySelector('.sc-mn');
+    if (moon) {
+      moon.querySelector('span')!.textContent = msg.moonPhases[getMoonPhaseKey(snap.phase)];
+      moon.querySelector('b')!.textContent = fmtMsg(msg.litPercent, { lit: Math.round(snap.frac * 100) });
+      moon.querySelector('path')?.setAttribute('d', buildMoonLitPath(6.5, snap.frac));
+    }
     if (pv) {
       pv.hidden = !isPreview;
       if (isPreview) {
@@ -1161,6 +1222,9 @@ export function mountSkyClock(
   function refreshClockFormat(pop: Element): void {
     const snap = getSnapshot();
     const times = snap.times;
+    const day = solarDay(snap.date, snap.loc);
+    const hint = pop.querySelector('.sc-hint');
+    if (hint) hint.textContent = formatShortTime(new Date((day.start + day.end) / 2), use12h);
     const polar = getPolarDayState(snap.date, snap.loc, times);
     pop.querySelectorAll<HTMLElement>('[data-skyt]').forEach((el) => {
       const k = el.dataset.skyt as 'sunrise' | 'solarNoon' | 'sunset' | undefined;
@@ -1173,6 +1237,8 @@ export function mountSkyClock(
         el.textContent = formatShortTime(times[k], use12h);
       }
     });
+    const range = pop.querySelector<HTMLInputElement>('.sc-scrub input');
+    range?.setAttribute('aria-valuetext', formatShortTime(previewDate ?? new Date(), use12h));
     const note = pop.querySelector('.sc-note');
     if (note) note.innerHTML = buildNoteHtml();
     updateSkyChips(pop, previewDate || new Date());
@@ -1213,31 +1279,36 @@ export function mountSkyClock(
     }
   }
 
+  let locationRequest = 0;
   function requestGeolocation(): void {
-    if (!allowGeolocation) return;
+    const request = ++locationRequest;
+    if (!allowGeolocation || options.location) return;
     if (typeof navigator === 'undefined' || !navigator.geolocation) {
       notify(escHtml(msg.geoUnsupported));
       return;
     }
     navigator.geolocation.getCurrentPosition(
       (pos) => {
-        if (signal.aborted) return;
+        if (signal.aborted || request !== locationRequest) return;
         const loc = {
           name: msg.yourLocation,
           lat: Math.round(pos.coords.latitude * 10) / 10,
           lng: Math.round(pos.coords.longitude * 10) / 10,
         };
         if (keys) store.set(keys.location, JSON.stringify(loc));
-        cachedLoc = { ...loc, src: 'device' };
+        cachedLoc = { ...loc, tz: localTz, src: 'device' };
         updateButton();
-        checkDynamicTransition();
+        checkDynamicTransition(false);
         if (isOpen) {
-          closePopover();
-          openPopover();
+          openPopover('sky');
         }
         notify(`${iconSvg('pin')} ${escHtml(msg.geoUsing)}`);
       },
-      () => notify(escHtml(fmtMsg(msg.geoDenied, { name: getLocation().name }))),
+      () => {
+        if (!signal.aborted && request === locationRequest) {
+          notify(escHtml(fmtMsg(msg.geoDenied, { name: getLocation().name })));
+        }
+      },
       { maximumAge: 36e5, timeout: 10000 },
     );
   }
@@ -1246,6 +1317,8 @@ export function mountSkyClock(
     hideHover(true);
     if (!isOpen) return;
     isOpen = false;
+    worldShift = 0;
+    previewDate = null;
     popover.hidden = true;
     btn.setAttribute('aria-expanded', 'false');
     cancelAnimationFrame(sweepRaf);
@@ -1259,9 +1332,10 @@ export function mountSkyClock(
 
   function openPopover(forceTab?: SkyClockTab): void {
     hideHover(true);
-    if (document.activeElement instanceof HTMLElement && document.activeElement !== document.body) {
+    const retainedDetails = isOpen ? popover.querySelector('.sc-disclose')?.getAttribute('aria-expanded') : null;
+    if (!isOpen && document.activeElement instanceof HTMLElement && document.activeElement !== document.body) {
       lastFocusedEl = document.activeElement;
-    } else {
+    } else if (!isOpen) {
       lastFocusedEl = btn;
     }
 
@@ -1271,7 +1345,9 @@ export function mountSkyClock(
         ? 'world'
         : 'sky';
 
+    previewDate = null;
     popover.innerHTML = buildPopoverHtml(initialTab);
+    popover.dataset.day = String(solarDay(new Date(), getLocation()).start);
     popover.hidden = false;
     isOpen = true;
     btn.setAttribute('aria-expanded', 'true');
@@ -1288,11 +1364,65 @@ export function mountSkyClock(
 
     previewDate = null;
     tickPopoverClock(pop);
-    paintSkySceneSvg(svg, getSnapshot(new Date(now.getTime() - 12 * 36e5)), msg);
-    sweeping = true;
-    sweepScene(svg, new Date(now.getTime() - 12 * 36e5), now, 1800, () => {
-      sweeping = false;
-    });
+    paintSkySceneSvg(svg, getSnapshot(now), msg);
+    sweeping = false;
+
+    const more = pop.querySelector<HTMLElement>('.sc-more')!;
+    const toggle = pop.querySelector<HTMLButtonElement>('.sc-disclose')!;
+    const expand = (on: boolean) => {
+      more.hidden = !on;
+      toggle.setAttribute('aria-expanded', String(on));
+      if (!on && previewDate) backBtn?.click();
+      positionFloating(popover, 8);
+    };
+    expand(retainedDetails != null ? retainedDetails === 'true' : window.innerWidth > 480 && window.innerHeight > 700 && popover.scrollHeight <= window.innerHeight - 24);
+    toggle.onclick = () => expand(more.hidden);
+    pop.querySelector<HTMLButtonElement>('.sc-close')!.onclick = () => closePopover(true);
+    const picker = pop.querySelector<HTMLElement>('.sc-location');
+    const place = pop.querySelector<HTMLButtonElement>('.sc-chip-l')!;
+    if (picker) {
+      const input = picker.querySelector('input')!;
+      const results = picker.querySelector<HTMLElement>('.sc-options')!;
+      const render = () => {
+        const normalize = (value: string) => value.toLocaleLowerCase(activeLocale)
+          .normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ø/g, 'o');
+        const q = normalize(input.value.trim());
+        const matches = translated.filter((city, i) => city.lat != null && city.lng != null &&
+          [city.name, city.country, city.tz, catalog[i]!.name, catalog[i]!.country]
+            .some(text => normalize(text).includes(q)));
+        results.replaceChildren();
+        for (const city of matches) {
+          const choice = document.createElement('button');
+          choice.type = 'button';
+          choice.textContent = city.name + ' · ' + city.country;
+          choice.onclick = () => {
+            locationRequest++;
+            cachedLoc = { id: city.id, name: city.name, tz: city.tz, lat: city.lat!, lng: city.lng!, src: 'device' };
+            if (keys) store.set(keys.location, JSON.stringify({ ...cachedLoc, name: catalog.find(c => c.id === city.id)!.name }));
+            updateButton();
+            checkDynamicTransition(false);
+            openPopover('sky');
+            popover.querySelector<HTMLButtonElement>('.sc-chip-l')?.focus();
+          };
+          results.append(choice);
+        }
+        if (!matches.length) results.textContent = msg.noCityMatches;
+      };
+      place.onclick = () => {
+        picker.hidden = !picker.hidden;
+        place.setAttribute('aria-expanded', String(!picker.hidden));
+        if (!picker.hidden) { render(); input.focus(); }
+      };
+      input.oninput = render;
+      input.onkeydown = e => {
+        const first = results.querySelector('button');
+        if (e.key === 'Enter') { e.preventDefault(); first?.click(); }
+        if (e.key === 'ArrowDown') { e.preventDefault(); first?.focus(); }
+      };
+      picker.onkeydown = e => {
+        if (e.key === 'Escape') { e.stopPropagation(); place.click(); place.focus(); }
+      };
+    }
 
     // Theme mode radio group
     const modeBtns = [...pop.querySelectorAll<HTMLButtonElement>('[data-theme-mode]')];
@@ -1334,8 +1464,7 @@ export function mountSkyClock(
       rng.addEventListener('input', () => {
         cancelAnimationFrame(sweepRaf);
         sweeping = false;
-        const d = new Date();
-        d.setHours(0, Number(rng.value), 0, 0);
+        const d = new Date(solarDay(new Date(), getLocation()).start + Number(rng.value) * 60000);
         previewDate = d;
         paintSkySceneSvg(svg, getSnapshot(d), msg);
         updateSkyChips(pop, d);
@@ -1349,7 +1478,7 @@ export function mountSkyClock(
         previewDate = null;
         backBtn.hidden = true;
         hintEl.hidden = false;
-        rng.value = String(to.getHours() * 60 + to.getMinutes());
+        rng.value = String(Math.floor((+to - solarDay(to, getLocation()).start) / 60000));
         rng.setAttribute('aria-valuetext', formatShortTime(to, use12h));
         sweeping = true;
         sweepScene(svg, from, to, 900, () => {
@@ -1365,12 +1494,13 @@ export function mountSkyClock(
       if (t?.closest('[data-sky-locate]')) {
         requestGeolocation();
       } else if (t?.closest('[data-sky-forget]')) {
+        locationRequest++;
         if (keys) store.remove(keys.location);
         cachedLoc = null;
         updateButton();
-        checkDynamicTransition();
-        closePopover();
+        checkDynamicTransition(false);
         openPopover('sky');
+        popover.querySelector<HTMLButtonElement>('.sc-chip-l')?.focus();
       }
     });
 
@@ -1415,6 +1545,9 @@ export function mountSkyClock(
             p.classList.add('sc-in', k === 'world' ? 'sc-r' : 'sc-l');
           }
         });
+        const fmt = pop.querySelector<HTMLElement>('.sc-fmt')!;
+        if (k === 'world') pop.querySelector('.sc-wm-shift')!.prepend(fmt);
+        else pop.querySelector('.sc-clock')!.append(fmt);
         if (keys) store.set(keys.tab, k);
         if (k === 'world') {
           if (!pop.dataset.wc) {
@@ -1461,7 +1594,9 @@ export function mountSkyClock(
       getFocusableElements(pop)[0];
     focusTarget?.focus({ preventScroll: true });
 
-    host.dispatchEvent(new CustomEvent('skyclock:open', { bubbles: true, detail: { tab: initialTab } }));
+    if (retainedDetails == null) {
+      host.dispatchEvent(new CustomEvent('skyclock:open', { bubbles: true, detail: { tab: initialTab } }));
+    }
   }
 
   /* ---- Wire global & trigger events ---- */
@@ -1557,6 +1692,9 @@ export function mountSkyClock(
       if (!document.hidden) {
         updateButton();
         checkDynamicTransition();
+        if (isOpen && popover.dataset.day !== String(solarDay(new Date(), getLocation()).start)) {
+          openPopover(popover.querySelector('[data-sktab=world][aria-selected=true]') ? 'world' : 'sky');
+        }
       }
     },
     { signal },
@@ -1593,7 +1731,10 @@ export function mountSkyClock(
       pop && pop.dataset.wc && enableWorldClock && !pop.querySelector<HTMLElement>(`#${uid}-p-world`)?.hidden,
     );
     if (pop) tickPopoverClock(pop);
-    if (pop && worldVisible) tickWorldList(pop);
+    if (pop && worldVisible) {
+      tickWorldList(pop);
+      if (tickCount % 30 === 0 && worldSug.length) renderWorldSuggestions(pop);
+    }
 
     if (tickCount % 30 !== 0) return;
     if (pop && worldVisible && worldMapModule && enableWorldMap) {
@@ -1601,16 +1742,55 @@ export function mountSkyClock(
     }
     paintSkySceneSvg(btn.querySelector<SVGSVGElement>('.sc-sky-svg'), getSnapshot(), msg);
     checkDynamicTransition();
+    if (pop && popover.dataset.day !== String(solarDay(new Date(), getLocation()).start)) {
+      openPopover(worldVisible ? 'world' : 'sky');
+      return;
+    }
     if (pop && !previewDate && !sweeping) {
       paintSkySceneSvg(pop.querySelector<SVGSVGElement>('.sc-sky-svg'), getSnapshot(), msg);
       updateSkyChips(pop, new Date());
+      const note = pop.querySelector('.sc-note');
+      if (note && currentMode === 'dynamic') note.innerHTML = buildNoteHtml();
     }
   }, 1000);
+
+  let requestedLocale = options.locale;
+  let requestedDir = options.dir;
+  function setLocale(locale?: string, dir?: SkyClockOptions['dir']) {
+    requestedLocale = locale;
+    requestedDir = dir;
+    ({ code: activeLocale, dir: activeDir, messages: msg } = resolveLocaleConfig(locale, dir, options.messages));
+    modeMeta = getModes();
+    phaseLabel = msg.phaseLabels;
+    translated = catalog.map(displayCity);
+    cachedTzInfo = null;
+    if (cachedLoc?.src === 'device') {
+      const id = cachedLoc.id;
+      cachedLoc.name = translated.find(c => c.id === id)?.name ?? msg.yourLocation;
+    } else cachedLoc = null;
+    if (worldList) worldList = worldList.map(c => {
+      const known = translated.find(x => x.id === c.id);
+      return known ? { ...c, name: known.name, country: known.country } : c;
+    });
+    for (const node of [root, hoverEl, popover, statusEl]) applySurfaceMeta(node);
+    hideHover(true);
+    updateButton();
+    if (isOpen) {
+      const wasWorld = popover.querySelector('[data-sktab=world][aria-selected=true]');
+      openPopover(wasWorld ? 'world' : 'sky');
+    }
+  }
+  onPackRegistered(code => {
+    if (code === normalizeBaseLocale(requestedLocale || document.documentElement.lang || navigator.language)) {
+      setLocale(requestedLocale, requestedDir);
+    }
+  }, signal);
 
   // Initial paint & theme sync
   applyTheme(currentMode, false);
 
   return {
+    setLocale,
     getMode: () => currentMode,
     getResolvedTheme: () => currentResolved,
     setMode: (mode, opts) => {

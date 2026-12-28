@@ -12,6 +12,7 @@ import {
   projectBodyToScene,
   resolveDynamicTheme,
   wrapLongitude,
+  solarDay,
 } from '../../src/astronomy';
 import { buildSolarArcPath, SKY_SCENE_CFG } from '../../src/scene';
 
@@ -147,4 +148,41 @@ describe('astronomy', () => {
     expect(buildSolarArcPath(cfg, summer).startsWith('M')).toBe(true);
     expect(buildSolarArcPath(cfg, winter)).toBe('');
   });
+});
+
+describe('civil daylight boundaries', () => {
+  it('detects a short Alaskan night between hourly samples', () => {
+    const at = new Date('2026-05-11T02:24:00-08:00');
+    const place = { lat: 71.29, lng: -156.79, tz: 'America/Anchorage' };
+    const day = solarDay(at, place);
+    expect(day.state).toBe('normal');
+    expect(day.events.map(e => e.kind)).toEqual(['sunset','sunrise']);
+    expect(resolveDynamicTheme(at, place)).toBe('dark');
+    expect(day.daylight).toBeLessThan(1440);
+  });
+
+  it('uses actual elapsed minutes across both New York time changes', () => {
+    const place = { lat: 40.71, lng: -74, tz: 'America/New_York' };
+    for (const [date, hours] of [['2026-03-08',23], ['2026-11-01',25]] as const) {
+      const day = solarDay(new Date(date+'T12:00:00Z'), place);
+      expect(day.end - day.start).toBe(hours * 3600000);
+    }
+  });
+
+  it('keeps the full Oslo summer arc moving forward', () => {
+    const snap = getSkySnapshot(new Date('2026-06-21T12:00:00Z'), {
+      name:'Oslo', lat:59.91, lng:10.75, tz:'Europe/Oslo', src:'custom',
+    });
+    const xs = Array.from(buildSolarArcPath(SKY_SCENE_CFG.big,snap).matchAll(/[ML]([0-9.]+)/g), m => Number(m[1]));
+    expect(xs.length).toBeGreaterThan(40);
+    expect(xs).toEqual([...xs].sort((a,b) => a-b));
+  });
+});
+
+it('gives Tokyo sunset priority on a New York device at midnight', () => {
+  const now = new Date('2026-03-15T00:00:00-04:00');
+  const loc = { lat: 35.68, lng: 139.69, tz: 'Asia/Tokyo' };
+  const next = solarDay(now, loc).events.find(e => e.at > now)!;
+  expect(next.kind).toBe('sunset');
+  expect((+next.at - +now) / 36e5).toBeCloseTo(4.8, 1);
 });

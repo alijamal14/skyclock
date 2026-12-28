@@ -5,16 +5,16 @@ import {
   getCompassKey,
   getMoonPhaseKey,
   getMoonPhaseName,
-  getPolarDayState,
+  solarDay,
   getSkyPalette,
   getSunAltitudeDeg,
   mixHex,
   projectBodyToScene,
   type SceneGeometry,
 } from './astronomy';
-import { isoDay } from './cities';
+
 import type { SkyClockMessages, SkySnapshot } from './types';
-import SunCalc from 'suncalc';
+
 
 export const SKY_SCENE_CFG: Record<'big' | 'mini', SceneGeometry> = {
   big: { w: 400, h: 200, hz: 112, top: 36, sr: 15, mr: 11 },
@@ -82,52 +82,38 @@ export function buildSkySceneSvg(mini: boolean, uid: string): string {
 
   const moon = `<g class="sc-moon"><circle class="sc-mglow" r="${c.mr * 2.8}" fill="url(#${u}m)"/><circle class="sc-mdark" r="${c.mr}"/><path class="sc-mlit"/>${craters}</g>`;
 
-  const houses: Array<[number, number, number, number, Array<[number, number, number, number]>]> = [
-    [250, 138, 22, 24, [[256, 145, 6, 6]]],
-    [
-      279,
-      131,
-      27,
-      31,
-      [
-        [284, 139, 6, 6],
-        [295, 139, 6, 6],
-        [289.5, 150, 6, 8],
-      ],
-    ],
-    [313, 143, 19, 19, [[319, 149, 6, 6]]],
-  ];
-
   const hills = mini
     ? `<path class="sc-h2" fill="url(#${u}h2)" d="M0 25C12 21 22 22 32 24S52 21 64 23V36H0Z"/><path class="sc-h1" fill="url(#${u}h1)" d="M0 29C16 26 30 28 40 29S56 26 64 28V36H0Z"/>`
     : `<rect class="sc-haze" x="0" y="${c.hz - 26}" width="${c.w}" height="34" fill="url(#${u}hz)"/>
-      <path class="sc-h3" fill="url(#${u}h3)" d="M0 124C52 110 105 113 152 120S252 108 310 115 372 118 400 114V200H0Z"/>
-      <path class="sc-h2" fill="url(#${u}h2)" d="M0 144C55 128 120 132 175 142S275 125 335 136 392 140 400 138V200H0Z"/>
-      <g class="sc-gsh"><ellipse cx="261" cy="162" rx="14" ry="3"/><ellipse cx="292.5" cy="162" rx="17" ry="3.2"/><ellipse cx="322.5" cy="162" rx="12" ry="2.6"/><ellipse cx="59.5" cy="158" rx="9" ry="2.4"/><ellipse cx="83.3" cy="161" rx="7" ry="2"/><ellipse cx="373.3" cy="156" rx="8" ry="2.1"/></g>
-      <g class="sc-town">${houses
-        .map(
-          ([x, y, w, h, wins]) =>
-            `<rect class="sc-ho" x="${x}" y="${y}" width="${w}" height="${h}" rx="2"/><path class="sc-ro" d="M${x - 4} ${y + 2}L${x + w / 2} ${y - 13}L${x + w + 4} ${y + 2}Z"/>${wins
-              .map(
-                ([a, b, ww, hh]) =>
-                  `<rect class="sc-wb" x="${a}" y="${b}" width="${ww}" height="${hh}" rx="1"/><rect class="sc-win" x="${a}" y="${b}" width="${ww}" height="${hh}" rx="1"/>`,
-              )
-              .join('')}`,
-        )
-        .join('')}</g>
-      <path class="sc-h1" fill="url(#${u}h1)" d="M0 166C70 149 145 157 215 163S330 149 400 157V200H0Z"/>
-      <g class="sc-trees"><rect class="sc-tk" x="58" y="146" width="3" height="12" rx="1"/><circle class="sc-tc" cx="59.5" cy="142" r="9"/><rect class="sc-tk" x="82" y="152" width="2.6" height="9" rx="1"/><circle class="sc-tc" cx="83.3" cy="148.5" r="6.5"/><rect class="sc-tk" x="372" y="146" width="2.6" height="10" rx="1"/><circle class="sc-tc" cx="373.3" cy="142.5" r="7"/></g>`;
+      <g transform="scale(1.06383)"><g class="sc-land" filter="url(#${u}dusk)"><path d="M0 110Q41 101 90 116T190 111T291 109T376 105V188H0Z" fill="#77babc" opacity=".45"/>
+<path d="M0 115Q44 106 101 116T221 116T376 110V188H0Z" fill="url(#${u}va)"/>
+<path d="M0 121Q66 125 128 133T272 125T376 120V188H0Z" fill="url(#${u}vb)"/>
+<g fill="none" stroke="#337087" stroke-linecap="round" stroke-width="1.3"><path d="M211 83q4 -2 6 1 1 -4 5 -4"/><path d="M225 87q3 -2 5 1 0 -3 4 -3"/></g>
+<use href="#${u}vtree" transform="translate(248 140) scale(1.18)"/><use href="#${u}vtree" transform="translate(259 137) scale(.85)"/>
+<use href="#${u}vhome" transform="translate(268 142) scale(1.04)"/><use href="#${u}vhome" transform="translate(300 144) scale(.72)"/><use href="#${u}vhome" transform="translate(248 146) scale(.73)"/>
+<path d="M0 152 Q35 133 109 142T246 143T376 137V188H0Z" fill="url(#${u}vc)"/>
+<path d="M95 195 Q119 171 189 164 C249 159 221 149 268 144 Q244 149 241 156C232 171 163 166 143 195Z" fill="#f1da97" opacity=".87"/>
+<use href="#${u}vtree" transform="translate(47 151) scale(1.5)"/><use href="#${u}vtree" transform="translate(66 148) scale(.97)"/><use href="#${u}vtree" transform="translate(337 144) scale(1.15)"/>
+<path d="M0 154Q57 153 130 188H0Z" fill="#348f69"/><path d="M376 146 Q321 146 207 188 H376Z" fill="#19796e" opacity=".75"/>
+</g><g fill="#ffda81" class="sc-lights" opacity="0"><rect x="282" y="129" width="3" height="4" rx=".6"/><rect x="296" y="130" width="3" height="4" rx=".6"/><rect x="258" y="136" width="3" height="4" rx=".6"/><rect x="267" y="137" width="3" height="4" rx=".6"/><rect x="311" y="136" width="3" height="4" rx=".6"/><rect x="320" y="136" width="3" height="4" rx=".6"/></g></g>`;
 
   const clouds = mini
     ? cloud(0, 8, 0.34, 46, -12, -14, 70, 0.92)
     : cloud(0, 52, 1.05, 88, -14, -64, 444, 0.9) +
-      cloud(1, 66, 0.84, 122, -76, -64, 444, 0.78) +
+      cloud(1, 46, 0.84, 122, -76, -64, 444, 0.78) +
       cloud(2, 42, 0.72, 158, -118, -64, 444, 0.62);
 
   return `<svg class="sc-sky-svg" data-mini="${mini ? 1 : 0}" viewBox="0 0 ${c.w} ${c.h}" preserveAspectRatio="xMidYMid slice" ${
     mini ? 'aria-hidden="true" focusable="false"' : 'role="img" aria-label="Live astronomical sky"'
   }>
-    <defs>
+    <defs>${mini ? '' : `<filter id="${u}dusk" color-interpolation-filters="sRGB">
+      <feColorMatrix class="sc-dusk" type="matrix"/>
+    </filter>
+    <linearGradient id="${u}va" x2="0.65" y2=".9"><stop stop-color="#d6eaa1"/><stop offset="1" stop-color="#7abd99"/></linearGradient>
+<linearGradient id="${u}vb" x2="0.5" y2="1"><stop stop-color="#a4d886"/><stop offset="1" stop-color="#50af87"/></linearGradient>
+<linearGradient id="${u}vc" x2=".95" y2=".7"><stop stop-color="#64bd86"/><stop offset="1" stop-color="#268a79"/></linearGradient>
+<g id="${u}vtree"><path stroke="#365e50" stroke-width="2" d="M0 0V-17"/><ellipse fill="#398b68" cy="-15" rx="6" ry="10"/><ellipse fill="#67ae67" cy="-18" cx="-2" rx="4" ry="7"/></g>
+<g id="${u}vhome"><path d="M0 0V-18L10-29 20-18V0Z" fill="#fff4d9"/><path d="M20 0V-18H36V0Z" fill="#e4c5a2"/><path d="M9-29H27L39-17H20Z" fill="#d76449"/><path d="M-2-17L9-29 21-17" fill="none" stroke="#af4535" stroke-width="2.2" stroke-linejoin="round"/><path d="M4 0V-10H10V0 M12-14H16V-9H12Z M26-13H30V-8H26Z" fill="#507586"/></g>`}
       <linearGradient id="${u}s" x1="0" y1="0" x2="0" y2="1">
         <stop class="sc-st0" offset="0"/>
         <stop class="sc-st1" offset=".45"/>
@@ -162,63 +148,42 @@ export function buildSkySceneSvg(mini: boolean, uid: string): string {
     </defs>
     <rect width="${c.w}" height="${c.h}" fill="url(#${u}s)"/>
     <g class="sc-stars">${stars}</g>${mini ? '' : '<line class="sc-shoot" x1="300" y1="22" x2="318" y2="14"/>'}${arc}
-    ${moon}${sun}
     <g class="sc-clouds">${clouds}</g>
+    ${moon}${sun}
     ${hills}
   </svg>`;
 }
 
-export function buildSolarArcPath(cfg: SceneGeometry, snapshot: SkySnapshot): string {
-  const { sunrise, sunset } = snapshot.times;
-  const pts: Array<[number, number]> = [];
-  if (Number.isNaN(sunrise.getTime()) || Number.isNaN(sunset.getTime())) {
-    const polar = getPolarDayState(snapshot.date, snapshot.loc, snapshot.times);
-    if (polar === 'midnight-sun') {
-      const start = new Date(snapshot.date);
-      start.setHours(0, 0, 0, 0);
-      for (let m = 0; m <= 1440; m += 30) {
-        const pos = SunCalc.getPosition(
-          new Date(start.getTime() + m * 6e4),
-          snapshot.loc.lat,
-          snapshot.loc.lng,
-        );
-        pts.push(
-          projectBodyToScene(
-            cfg,
-            (pos.azimuth * 180) / Math.PI,
-            (pos.altitude * 180) / Math.PI,
-            snapshot.loc.lat,
-          ),
-        );
-      }
-      return pts.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)}`).join('');
-    }
-    return '';
-  }
+// Direction represents elapsed daylight. Height and light still follow solar altitude.
+function solarPoint(cfg: SceneGeometry, day: ReturnType<typeof solarDay>, ms: number, altitude: number) {
+  const { sunrise, sunset } = day.times;
+  const bounded = +sunrise < +sunset;
+  const start = bounded ? +sunrise : day.start;
+  const end = bounded ? +sunset : day.end;
+  const progress = clamp01((ms - start) / (end - start));
+  const x = cfg.w * (0.135 + progress * 0.73);
+  const top = cfg.w > 100 ? 61 : cfg.top;
+  const height = bounded
+    ? Math.sin(progress * Math.PI) ** 0.85 * Math.sqrt(clamp01((altitude + 0.833) / 12))
+    : Math.sqrt(clamp01((altitude + 0.833) / 60));
+  return [x, cfg.hz - (cfg.hz - top) * height] as const;
+}
 
-  const startMs = sunrise.getTime();
-  const endMs = sunset.getTime();
-  for (let t = startMs; t < endMs; t += 15 * 6e4) {
-    const pos = SunCalc.getPosition(new Date(t), snapshot.loc.lat, snapshot.loc.lng);
-    pts.push(
-      projectBodyToScene(
-        cfg,
-        (pos.azimuth * 180) / Math.PI,
-        (pos.altitude * 180) / Math.PI,
-        snapshot.loc.lat,
-      ),
-    );
+export function buildSolarArcPath(cfg: SceneGeometry, s: SkySnapshot): string {
+  const day = solarDay(s.date, s.loc);
+  const path: string[] = [];
+  const bounds = [day.start, ...day.events.map(e => +e.at), day.end];
+  for (let i = 1; i < bounds.length; i++) {
+    const start = bounds[i - 1]!, end = bounds[i]!;
+    const alt = (ms: number) => getSunAltitudeDeg(new Date(ms), s.loc.lat, s.loc.lng);
+    if (alt((start + end) / 2) <= -0.833) continue;
+    for (let j = 0; j <= 64; j++) {
+      const ms = start + (end - start) * j / 64;
+      const [x, y] = solarPoint(cfg, day, ms, alt(ms));
+      path.push(`${j ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)}`);
+    }
   }
-  const endPos = SunCalc.getPosition(sunset, snapshot.loc.lat, snapshot.loc.lng);
-  pts.push(
-    projectBodyToScene(
-      cfg,
-      (endPos.azimuth * 180) / Math.PI,
-      (endPos.altitude * 180) / Math.PI,
-      snapshot.loc.lat,
-    ),
-  );
-  return pts.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)}`).join('');
+  return path.join('');
 }
 
 function fillTemplate(template: string, vars: Record<string, string | number>): string {
@@ -295,15 +260,25 @@ export function paintSkySceneSvg(
   all('.sc-tc', (e) => e.setAttribute('fill', mixHex(p.h1, '#0d1a12', 0.22)));
   all('.sc-tk', (e) => e.setAttribute('fill', mixHex('#7a5236', '#16142a', night)));
 
-  q('.sc-sdisc')?.setAttribute('fill', mixHex('#ff8c3a', '#ffd23f', clamp01((s.sunAlt + 1) / 12)));
+  q('.sc-sdisc')?.setAttribute('fill', mixHex('#ff8c3a', '#ffdb60', clamp01((s.sunAlt + 1) / 12)));
 
-  const [sx, sy] = projectBodyToScene(cfg, s.sunAz, s.sunAlt, s.loc.lat);
-  const [mx, my] = projectBodyToScene(cfg, s.moonAz, s.moonAlt, s.loc.lat);
+  const [sx, sy] = solarPoint(cfg, solarDay(s.date, s.loc), +s.date, s.sunAlt);
+  const [mx, moonY] = projectBodyToScene(cfg, s.moonAz, s.moonAlt, s.loc.lat);
+  const my = isMini ? moonY : Math.max(65, moonY);
+  // Tint the actual village silhouette, leaving the stars and lit windows untouched.
+  const dusk = 1 - day;
+  q('.sc-dusk')?.setAttribute('values', [
+    1 - 0.84 * dusk, 0, 0, 0, 0.04 * dusk,
+    0, 1 - 0.81 * dusk, 0, 0, 0.05 * dusk,
+    0, 0, 1 - 0.67 * dusk, 0, 0.13 * dusk,
+    0, 0, 0, 1, 0,
+  ].join(' '));
+  q('.sc-lights')?.setAttribute('opacity', String(1 - day));
   const sunEl = q('.sc-sun') as SVGElement | null;
   const moonEl = q('.sc-moon') as SVGElement | null;
   if (sunEl) {
     sunEl.setAttribute('transform', `translate(${sx.toFixed(1)} ${sy.toFixed(1)})`);
-    sunEl.style.opacity = clamp01((s.sunAlt + 3) / 3).toFixed(2);
+    sunEl.style.opacity = s.sunAlt > -0.833 ? '1' : '0';
   }
   if (moonEl) {
     moonEl.setAttribute('transform', `translate(${mx.toFixed(1)} ${my.toFixed(1)})`);
@@ -330,7 +305,7 @@ export function paintSkySceneSvg(
 
   const arc = q('.sc-sarc') as SVGPathElement | null;
   if (arc) {
-    const dayKey = `${isoDay(s.date)}|${s.loc.lat.toFixed(2)}|${s.loc.lng.toFixed(2)}`;
+    const dayKey = `${solarDay(s.date, s.loc).start}|${s.loc.lat.toFixed(2)}|${s.loc.lng.toFixed(2)}`;
     if (arc.dataset.day !== dayKey) {
       arc.dataset.day = dayKey;
       arc.setAttribute('d', buildSolarArcPath(cfg, s));
@@ -343,10 +318,10 @@ export function paintSkySceneSvg(
   }
 }
 
-export function buildScrubberGradient(now: Date, lat: number, lng: number): string {
+export function buildScrubberGradient(now: Date, lat: number, lng: number, tz?: string): string {
+  const { start, end } = solarDay(now, { lat, lng, tz });
   return Array.from({ length: 25 }, (_, h) => {
-    const d = new Date(now);
-    d.setHours(h, 0, 0, 0);
+    const d = new Date(start + (end - start) * h / 24);
     const alt = getSunAltitudeDeg(d, lat, lng);
     return `${getSkyPalette(alt).s1} ${((h / 24) * 100).toFixed(1)}%`;
   }).join(', ');

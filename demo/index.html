@@ -39,18 +39,19 @@
     <header class="topbar">
       <div class="topbar-inner">
         <a class="brand" href="#top">
-          <span class="brand-dot" aria-hidden="true"></span>
+          <span class="brand-icon" aria-hidden="true"><svg viewBox="0 0 36 36" width="34" height="34" aria-hidden="true"><rect x="0" y="0" width="36" height="36" rx="11" fill="#205cb2"/><circle fill="#ffe08a" cx="18" cy="17" r="8"/><path d="M4 22Q17 16 32 22M7 26Q17 22 29 26" stroke="white" stroke-width="2.5" fill="none" stroke-linecap="round"/></svg></span>
           <b>SkyClock</b>
-          <span class="brand-ver">v1.1</span>
+          <span class="brand-ver">Preview</span>
         </a>
         <nav class="nav" aria-label="Primary">
           <a href="#playground">Playground</a>
-          <a href="#variants">Variants</a>
-          <a href="#quickstart">Quick Start</a>
+          <a href="#variants">Styles</a>
+          <a href="#quickstart">Quick start</a>
           <a href="https://github.com/alijamal14/skyclock" target="_blank" rel="noreferrer">GitHub</a>
           <a href="https://www.npmjs.com/package/skyclock" target="_blank" rel="noreferrer">npm</a>
         </nav>
         <div class="topbar-right">
+          <select id="site-language" aria-label="Language"></select>
           <sky-clock id="hero-clock" align="right"></sky-clock>
         </div>
       </div>
@@ -59,39 +60,32 @@
     <main id="top" class="page">
       <section class="hero">
         <div class="hero-copy">
-          <span class="pill">No runtime dependencies · Vanilla JS &amp; &lt;sky-clock&gt; · MIT</span>
-          <h1>Sky-aware theme switcher and world clock</h1>
-          <p class="lead">
-            <b>SkyClock</b> combines an SVG sky view (real sun and moon position, moon phase, twilight
-            gradients, and a 24-hour preview slider) with automatic sunrise-to-sunset theme switching and a
-            Natural Earth day/night world clock. Runs locally in the browser with no API keys or tracking.
-          </p>
+          <span class="pill">SkyClock · JavaScript · MIT</span>
+          <h1>A theme that follows the sun</h1>
+          <p class="lead">Follow sunrise and sunset, preview the sky and compare time across cities. Everything runs in your browser.</p>
           <div class="hero-actions">
-            <button type="button" class="btn-primary" id="open-sky-btn">Open Sky &amp; Theme</button>
-            <button type="button" class="btn-secondary" id="open-world-btn">Open Day/Night World Map</button>
+            <button type="button" class="btn-primary" id="open-sky-btn">Sky &amp; theme</button>
+            <button type="button" class="btn-secondary" id="open-world-btn">World clock</button>
             <code class="install-pill">npm install skyclock</code>
           </div>
           <div class="status-strip" aria-live="polite">
-            <span>Active mode: <b id="stat-mode">--</b></span>
-            <span>Resolved theme: <b id="stat-resolved">--</b></span>
+            <span>Style · <b id="stat-mode">System</b></span>
+            <span>Theme · <b id="stat-resolved">Light</b></span>
           </div>
         </div>
+        <button id="hero-scene" type="button"></button>
       </section>
 
       <section id="playground" class="section">
         <div class="section-head">
-          <h2>Interactive Playground</h2>
-          <p>
-            Switch between adaptive light/dark and 9 Liquid Glass palettes (including adaptive
-            <code>auto</code> and translucent <code>clear</code>), adjust widget options, and copy the
-            generated HTML or JavaScript snippet.
-          </p>
+          <h2>Playground</h2>
+          <p>Try a finish, choose a city and copy the code for your site.</p>
         </div>
 
         <div class="playground-grid">
           <div class="pg-controls">
             <div class="ctrl-group">
-              <h3>Variant</h3>
+              <h3>Style</h3>
               <div class="seg-ctrl" role="group" aria-label="Widget variant">
                 <button type="button" data-pg-variant="glass" aria-pressed="true">Liquid Glass</button>
                 <button type="button" data-pg-variant="default" aria-pressed="false">Adaptive</button>
@@ -99,7 +93,7 @@
             </div>
 
             <div class="ctrl-group" id="pg-glass-tints-group">
-              <h3>Glass Tint <span class="ctrl-val" id="pg-tint-label">auto</span></h3>
+              <h3>Glass tint <span class="ctrl-val" id="pg-tint-label">auto</span></h3>
               <div class="swatch-row" role="group" aria-label="Glass color tint">
                 <button type="button" class="swatch-btn" data-pg-tint="auto" aria-pressed="true" aria-label="Auto adaptive glass tint" title="Auto (Adaptive)">
                   <span class="swatch-dot sw-auto" aria-hidden="true"></span>
@@ -153,9 +147,9 @@
             </div>
 
             <div class="ctrl-group">
-              <h3>Stage Backdrop</h3>
+              <h3>Preview background</h3>
               <div class="seg-ctrl seg-wrap" role="group" aria-label="Preview backdrop">
-                <button type="button" data-pg-backdrop="auto" aria-pressed="true">Auto</button>
+                <button type="button" data-pg-backdrop="auto" aria-pressed="true">Automatic</button>
                 <button type="button" data-pg-backdrop="aurora" aria-pressed="false">Aurora</button>
                 <button type="button" data-pg-backdrop="sunset" aria-pressed="false">Sunset</button>
                 <button type="button" data-pg-backdrop="mesh" aria-pressed="false">Mesh</button>
@@ -164,14 +158,14 @@
             </div>
 
             <div class="ctrl-group">
-              <h3>Clock Format &amp; Alignment</h3>
+              <h3>Clock and alignment</h3>
               <div class="ctrl-split">
                 <div class="seg-ctrl" role="group" aria-label="Clock format">
                   <button type="button" data-pg-fmt="12" aria-pressed="true">12h</button>
                   <button type="button" data-pg-fmt="24" aria-pressed="false">24h</button>
                 </div>
                 <div class="seg-ctrl" role="group" aria-label="Popover alignment">
-                  <button type="button" data-pg-align="auto" aria-pressed="true">Auto</button>
+                  <button type="button" data-pg-align="auto" aria-pressed="true">Automatic</button>
                   <button type="button" data-pg-align="left" aria-pressed="false">Left</button>
                   <button type="button" data-pg-align="right" aria-pressed="false">Right</button>
                 </div>
@@ -243,8 +237,8 @@
                 ></sky-clock>
               </div>
               <div class="preview-actions">
-                <button type="button" class="stage-btn" id="pg-open-sky">Open Sky</button>
-                <button type="button" class="stage-btn" id="pg-open-world">Open World Map</button>
+                <button type="button" class="stage-btn" id="pg-open-sky">Sky &amp; theme</button>
+                <button type="button" class="stage-btn" id="pg-open-world">World clock</button>
                 <button type="button" class="stage-btn" id="pg-reset">Reset</button>
               </div>
             </div>
@@ -378,7 +372,7 @@
 
       <section id="quickstart" class="section">
         <div class="section-head">
-          <h2>Quick Start</h2>
+          <h2>Quick start</h2>
           <p>Use the Web Component, the vanilla JS API, or load the CDN script.</p>
         </div>
 

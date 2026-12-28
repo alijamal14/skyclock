@@ -984,3 +984,41 @@ h1 {
     grid-template-columns: 1fr;
   }
 }
+
+.hero { display: grid; max-width: none; grid-template-columns: 1.1fr 1fr; gap: 32px; align-items: center; }
+#hero-scene { border: 0; padding: 0; overflow: hidden; border-radius: 24px; box-shadow: 0 16px 40px #194d7e1f; aspect-ratio: 2; cursor: pointer; width: 100%; }
+#hero-scene svg { display: block; width: 100%; height: 100%; }
+.topbar-right { gap: 12px; margin-left: 0; margin-inline-start: auto; }
+.brand-icon { display: flex; }
+#site-language { background: var(--surface); color: var(--text); border: 1px solid var(--border); padding: 8px; border-radius: 10px; max-width: 116px; }
+.topbar-inner, .nav, .seg-ctrl, .code-preview-head, .card-head, .preview-actions { flex-wrap: wrap; }
+.hero-copy, .pg-controls, .pg-output, .card, .code-card { min-width: 0; }
+pre, code { direction: ltr; text-align: left; unicode-bidi: isolate; }
+h1 { font-size: clamp(32px,4vw,46px); line-height: 1.18; text-wrap: balance; }
+[dir=rtl] h1 { letter-spacing: normal; }
+@media(max-width: 960px) {
+  .topbar .nav { display:none; }
+  .hero { grid-template-columns: 1fr; gap: 20px; }
+  .topbar-inner { gap: 6px; padding: 8px 12px; }
+  .page { padding-top: 24px; }
+}
+@media(max-width: 510px) {
+  .topbar-right { width: 100%; justify-content: space-between; }
+  .brand-ver { display:none; }
+  .brand-icon svg { width: 24px; height: 24px; }
+  .seg-ctrl button { white-space:normal; }
+  .page { padding-inline: 12px; }
+}
+
+.pg-output { grid-template-columns: minmax(0, 1fr); }
+.pg-output > *, .code-preview pre, .code-preview-head, .seg-ctrl, .ctrl-group { min-width: 0; max-width: 100%; }
+.preview-stage .preview-actions { max-width: 100%; justify-content: center; }
+@media (max-width: 540px) {
+  .playground-grid, .code-grid, .cards { grid-template-columns: minmax(0,1fr); }
+  .preview-stage { padding-inline: 10px; }
+  .swatch-row, .card-swatches, .toggle-grid { flex-wrap: wrap; }
+}
+
+#site-language { width: 104px; }
+#hero-clock { min-width: 158px; justify-content: flex-end; }
+@media (max-width: 540px) { #hero-clock { min-width: 58px; } }

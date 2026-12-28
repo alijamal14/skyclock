@@ -18,7 +18,7 @@ export function resolveStorageKeys(
   themeStorageKeyOverride?: string,
   keyOverrides?: Partial<StorageKeyMap>,
 ): StorageKeyMap | null {
-  if (prefix === null && !themeStorageKeyOverride && !keyOverrides) return null;
+  if (prefix === null) return null;
   const p = prefix ?? 'skyclock';
   return {
     theme: keyOverrides?.theme || themeStorageKeyOverride || `${p}:theme`,

@@ -78,6 +78,11 @@ export class SkyClockElement extends HTMLElement {
       this.controller.setMode(newValue as ThemeMode, { animate: true });
       return;
     }
+    if ((name === 'locale' || name === 'dir') && this.controller) {
+      const opts = this.buildOptions();
+      this.controller.setLocale?.(opts.locale, opts.dir);
+      return;
+    }
     this.mount();
   }
 

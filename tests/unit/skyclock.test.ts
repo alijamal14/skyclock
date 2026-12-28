@@ -253,11 +253,9 @@ describe('mountSkyClock & <sky-clock>', () => {
     const panel = pop.querySelector('.sc-panel:not([hidden])')!;
     const children = [...panel.children].map((c) => c.className);
     expect(children[0]).toContain('sc-stage');
-    expect(children[1]).toContain('sc-scrub');
-    expect(children[2]).toContain('sc-clock');
-    expect(children[3]).toContain('sc-modes');
-    expect(children[4]).toContain('sc-facts');
-    expect(children[5]).toContain('sc-note');
+    expect(children.slice(1)).toEqual(['sc-location', 'sc-clock', 'sc-modes', 'sc-note', 'sc-disclose', 'sc-more']);
+    expect(panel.querySelector('.sc-more .sc-scrub')).not.toBeNull();
+    expect(panel.querySelector('.sc-more .sc-facts')).not.toBeNull();
     expect(panel.querySelectorAll('.sc-mode .sc-mode-check').length).toBe(4);
 
     // Tab wrapping forward and backward stays inside popover
@@ -373,4 +371,54 @@ describe('mountSkyClock & <sky-clock>', () => {
 
     ctrl.destroy();
   });
+});
+
+it('keeps storage disabled with custom keys and handles invalid locale tags', () => {
+  const host = document.createElement('div');
+  document.body.append(host);
+  localStorage.clear();
+  const ctrl = mountSkyClock(host, { locale: 'en_US', storagePrefix: null, storageKeys: { theme: 'demo-only' } });
+  ctrl.setMode('dark');
+  ctrl.setClockFormat('24');
+  expect(localStorage.length).toBe(0);
+  expect(host.querySelector('.sc-root')?.getAttribute('lang')).toBe('en-US');
+  ctrl.destroy();
+  host.remove();
+});
+
+it('keeps an open storage-free widget on the same mode and tab when localized', () => {
+  const el = document.createElement('sky-clock') as SkyClockElement;
+  el.setAttribute('storage-prefix', 'none');
+  document.body.append(el);
+  el.setMode('dark');
+  el.setClockFormat('24');
+  el.open('world');
+  el.setAttribute('locale','ur');
+  expect(el.getMode()).toBe('dark');
+  expect(el.getClockFormat()).toBe('24');
+  expect(document.querySelector('.sc-popover:not([hidden]) [data-sktab=world]')?.getAttribute('aria-selected')).toBe('true');
+  el.remove();
+});
+
+it('shows no solar disc or arc during Tromsø polar night', () => {
+  vi.useFakeTimers();
+  vi.setSystemTime(new Date('2026-12-01T11:30:00+01:00'));
+  const host = document.createElement('div');
+  document.body.append(host);
+  const ctrl = mountSkyClock(host, {
+    location: { name: 'Tromsø', lat: 69.65, lng: 18.96, tz: 'Europe/Oslo' },
+    storagePrefix: null, defaultMode: 'dynamic', manageDocument: false,
+  });
+  try {
+    ctrl.open();
+    const pop = document.querySelector('.sc-popover:not([hidden])')!;
+    expect(pop.querySelector('.sc-next')?.textContent).toContain('Polar night');
+    expect(pop.querySelector<SVGElement>('.sc-sun')?.style.opacity).toBe('0');
+    expect(pop.querySelector('.sc-sarc')?.getAttribute('d')).toBe('');
+    expect(ctrl.getResolvedTheme()).toBe('dark');
+  } finally {
+    ctrl.destroy();
+    host.remove();
+    vi.useRealTimers();
+  }
 });

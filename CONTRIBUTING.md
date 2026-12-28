@@ -5,7 +5,7 @@
 ```bash
 git clone https://github.com/alijamal14/skyclock.git
 cd skyclock
-npm install
+npm ci
 npm run dev
 ```
 
@@ -13,15 +13,22 @@ This starts the local demo at `http://localhost:4173`.
 
 ## Checks
 
-Before opening a pull request, run:
+Install Chromium once and run the same checks as CI before opening a pull request.
 
 ```bash
-npm run typecheck
-npm test
-npm run build
-npm run lint:pkg
-npm run test:e2e
+npx playwright install chromium
+npm run verify
 ```
+
+## Documentation and tooling
+
+- Run `npm run docs:screenshots` to rebuild the demo and capture the four README images at fixed Karachi times. Review the images before committing. Normal browser tests write only to Playwright output.
+- Run `npm run graph:update` with Graphify installed to refresh the code graph. Check that the graph includes the changed sources and excludes build products and local paths.
+- When changing a locale, check the widget messages in `src/i18n`, city aliases, the site in `demo/languages.ts`, direction and the standalone script. Test at 320 px and with a short desktop window.
+
+## Deployment
+
+Pushing `main` runs CI and publishes `demo-dist` through GitHub Pages. Verify the workflow for the pushed commit and load the [deployed demo](https://ali.mk313.com/skyclock/). This does not publish an npm package. Keep changes under Unreleased until a versioned release.
 
 ## Guidelines
 

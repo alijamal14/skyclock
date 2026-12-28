@@ -2,10 +2,6 @@ import { expect, test } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-const SHOTS_DIR = resolve(process.cwd(), 'docs/screenshots');
-const ARTIFACT_SHOTS_DIR =
-  'C:/Users/ali/.gemini/antigravity/brain/38c1fa62-acdd-49d6-9a94-d8ecbe9549cd/screenshots';
-
 test.describe('SkyClock interactive playground E2E', () => {
   test('renders trigger, hover tooltip, Sky & theme scrubber, World Map, and Liquid Glass with zero console errors', async ({
     page,
@@ -87,12 +83,14 @@ test.describe('SkyClock interactive playground E2E', () => {
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
 
     // Scrub to golden hour (17:30) and verify Preview chip + Back to now
+    if (await pop.locator('.sc-more').isHidden()) await pop.locator('.sc-disclose').click();
     const scrubber = pop.locator('.sc-scrub input[type="range"]');
     await scrubber.fill('1050');
     await scrubber.dispatchEvent('input');
     await expect(pop.locator('.sc-prev')).toBeVisible();
     await expect(pop.locator('[data-sky-now]')).toBeVisible();
 
+    const SHOTS_DIR = test.info().outputPath("screenshots");
     mkdirSync(SHOTS_DIR, { recursive: true });
     await pop.screenshot({ path: resolve(SHOTS_DIR, 'sky-light.png'), animations: 'disabled' });
 
@@ -146,6 +144,7 @@ test.describe('SkyClock interactive playground E2E', () => {
     const glassPop = page.locator('.sc-popover.sc-glass:not([hidden])');
     await expect(glassPop).toBeVisible();
     await glassPop.locator('[data-sktab="sky"]').click();
+    if (await glassPop.locator('.sc-more').isHidden()) await glassPop.locator('.sc-disclose').click();
     const glassScrubber = glassPop.locator('.sc-scrub input[type="range"]');
     await glassScrubber.fill('1320');
     await glassScrubber.dispatchEvent('input');
@@ -154,7 +153,8 @@ test.describe('SkyClock interactive playground E2E', () => {
 
     // Interactive playground controls: starts on adaptive "auto", switch to clear/ocean/frost, 24h, and world-clock toggle
     await expect(page.locator('#playground-clock .sc-root')).toHaveAttribute('data-sc-tint', 'auto');
-    await expect(page.locator('#pg-code-out')).toHaveText('<sky-clock variant="glass"></sky-clock>');
+    await expect(page.locator('#pg-code-out')).toContainText('<sky-clock variant="glass"></sky-clock>');
+    await expect(page.locator('#pg-code-out')).toContainText('skyclock/style.css');
 
     await page.locator('[data-pg-tint="clear"]').click();
     await expect(page.locator('#playground-clock .sc-root')).toHaveAttribute('data-sc-tint', 'clear');
@@ -211,6 +211,7 @@ test.describe('SkyClock interactive playground E2E', () => {
       if (msg.type() === 'error') errors.push(msg.text());
     });
 
+    const ARTIFACT_SHOTS_DIR = test.info().outputPath("screenshots");
     mkdirSync(ARTIFACT_SHOTS_DIR, { recursive: true });
 
     // 1. Karachi 9:15 AM winter morning
@@ -312,5 +313,70 @@ test.describe('SkyClock interactive playground E2E', () => {
     });
 
     expect(errors).toEqual([]);
+  });
+});
+
+test.describe('Premium panel', () => {
+  test.use({ timezoneId: 'Asia/Karachi', reducedMotion: 'reduce' });
+
+  test('keeps the city, device and meeting times independent', async ({page}) => {
+    await page.clock.setFixedTime(new Date('2026-12-27T09:15:00+05:00'));
+    await page.goto('/');
+    await page.locator('#hero-clock .sc-btn').click();
+    const panel = page.locator('.sc-popover:visible');
+    await panel.locator('[data-theme-mode=dynamic]').click();
+    await panel.locator('.sc-chip-l').click();
+    await panel.locator('.sc-location input').fill('New York');
+    await page.keyboard.press('Enter');
+    await expect(panel.locator('.sc-clock-time')).toContainText('9:15');
+    await expect(panel.locator('.sc-place-date')).toContainText('26');
+    await expect(page.locator('html')).toHaveAttribute('data-theme','dark');
+    await panel.locator('[data-sktab=world]').click();
+    await page.keyboard.press('Shift+Tab');
+    await expect(panel.locator('.sc-wc-search input')).toBeFocused();
+    await panel.locator('.sc-wm-shift input').fill('240');
+    await expect(panel.locator('.sc-wc-here')).toContainText('Karachi');
+    await expect(panel.locator('.sc-wc-here')).toContainText('1:15');
+    await panel.locator('.sc-wc-search input').fill('Paris');
+    await expect(panel.locator('.sc-wc-sug')).toContainText('9:15');
+    await panel.locator('[data-sktab=sky]').click();
+    await expect(panel.locator('.sc-chip-l')).toContainText('New York');
+    await panel.locator('.sc-chip-l').click();
+    await panel.locator('[data-sky-forget]').click();
+    await expect(page.locator('html')).toHaveAttribute('data-theme','light');
+    await expect(panel.locator('.sc-chip-l')).toContainText('Karachi');
+    if (await panel.locator('.sc-more').isHidden()) await panel.locator('.sc-disclose').click();
+    const range = panel.locator('.sc-scrub input');
+    await range.fill('1050');
+    await panel.locator('[data-fmt="24"]').click();
+    await expect(range).toHaveAttribute('aria-valuetext','17:30');
+    await expect(panel.locator('.sc-prev')).toContainText('17:30');
+  });
+
+  test('keeps labels clear of the sun and translates the site and search', async ({page}) => {
+    await page.setViewportSize({width:320,height:650});
+    await page.clock.setFixedTime(new Date('2026-06-21T14:00:00+05:00'));
+    await page.goto('/');
+    const panel = page.locator('.sc-popover:visible');
+    for (const lang of ['en','ur','ar','es','fr','de','pt','zh','ja','hi','tr','bn']) {
+      await page.locator('#site-language').selectOption(lang);
+      await expect(page.locator('html')).toHaveAttribute('lang',lang);
+      await page.locator('#open-sky-btn').click();
+      await expect(panel).toHaveAttribute('lang',lang);
+      expect(await panel.evaluate(p=>{
+        const sun = p.querySelector('.sc-sdisc')!.getBoundingClientRect();
+        return document.documentElement.scrollWidth <= innerWidth && p.scrollWidth <= p.clientWidth &&
+          [...p.querySelectorAll('.sc-chip')].every(c => c.getBoundingClientRect().bottom <= sun.top);
+      }),lang).toBe(true);
+      await page.keyboard.press('Escape');
+    }
+    await page.locator('#site-language').selectOption('ar');
+    await page.locator('#open-world-btn').click();
+    await panel.locator('.sc-wc-search input').fill('باريس');
+    await expect(panel.locator('.sc-wc-sug')).toContainText('باريس');
+    await page.setViewportSize({width:1280,height:650});
+    await panel.locator('.sc-wm-svg').waitFor();
+    expect(await panel.evaluate(p => p.querySelector('.sc-wm-leg')!.getBoundingClientRect().top >=
+      p.querySelector('.sc-wm-chip')!.getBoundingClientRect().bottom)).toBe(true);
   });
 });

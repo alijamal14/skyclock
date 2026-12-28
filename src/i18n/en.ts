@@ -1,6 +1,13 @@
 import type { SkyClockLocalePack, SkyClockMessages } from './types';
 
 export const EN_MESSAGES: SkyClockMessages = {
+  nextLight: 'Dynamic switches to light at sunrise, {time}.',
+  nextDark: 'Dynamic switches to dark at sunset, {time}.',
+  close: "Close",
+  details: "Preview the day & sky details",
+  skyLocation: "Sky location",
+  automatic: "Automatic",
+  places: {},
   tabSky: 'Sky & theme',
   tabWorld: 'World clock',
   ariaViews: 'Views',

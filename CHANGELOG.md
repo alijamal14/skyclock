@@ -4,6 +4,22 @@ All notable changes to `skyclock` are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+- Searchable sky location picker, automatic reset and an optional IANA time zone for fixed locations.
+- Localized public demo and city search across 12 languages, standalone language scripts and controller locale updates.
+- Reproducible documentation screenshots and local verification and graph update commands.
+
+### Changed
+- The illustrated village, daylight path and compact theme cards replace the previous panel. Sky details collapse on small screens.
+- The sky follows the selected city. The clock and Here row stay on device time. The meeting planner shifts all world views together.
+
+### Fixed
+- Polar transitions, daylight saving previews, long summer arcs, distant-city countdowns and hidden daylight events.
+- Keyboard focus wrapping, spoken time format, narrow phone labels, map legend collisions and invalid page locale handling.
+- Explicit storage opt-out now takes precedence over key overrides. Switching languages retains the active theme and clock format.
+
 ## [1.1.0] - 2026-12-28
 
 ### Added

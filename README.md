@@ -6,7 +6,9 @@ Sky-based theme switcher (`System`, `Light`, `Dark`, `Dynamic` sunrise/sunset) a
 [![npm version](https://img.shields.io/npm/v/skyclock.svg)](https://www.npmjs.com/package/skyclock)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
 
-[Live demo](https://ali.mk313.com/skyclock/)
+[Live demo](https://ali.mk313.com/skyclock/) · [Changelog](./CHANGELOG.md) · [Development and deployment](./CONTRIBUTING.md)
+
+The demo follows `main`. The premium panel, sky city picker and standalone language scripts are available in the source build ahead of the next npm release. To try this revision locally, run `npm ci` and `npm run dev`.
 
 | Sky & Theme (Light) | Sky & Theme (Dark) | Day / Night World Map | Liquid Glass Variant |
 | :---: | :---: | :---: | :---: |
@@ -16,11 +18,11 @@ Sky-based theme switcher (`System`, `Light`, `Dark`, `Dynamic` sunrise/sunset) a
 
 ## Features
 
-- **Sky view:** Inline SVG scene with continuous East-West unit-sphere sun and moon projection (works cleanly across northern, equatorial, southern, and polar latitudes), lunar phase and tilt, twilight sky gradients, stars, clouds, polar midnight-sun/polar-night support, and lit house windows after dusk.
+- **Sky view:** Inline SVG scene with an illustrated sunrise-to-sunset timeline, a projected moon, lunar phase and tilt, twilight sky gradients, stars, clouds, polar midnight-sun/polar-night support, and lit house windows after dusk.
 - **24-hour preview scrubber:** Drag across the day to preview sunrise, solar noon, dusk, and night, with an animated arc sweep back to the current time.
 - **Theme modes:** `System` (OS preference), `Light`, `Dark`, `Dynamic` (switches automatically at local sunrise and sunset), plus an optional custom `follow` mode for apps that have a workspace or server default. Selected mode shows a crisp checkmark badge right next to the sky preview. Uses the View Transitions API when available and keeps `data-theme="dark|light"` and `.dark` in sync.
 - **World clock & day/night map:** Lazy-loaded Natural Earth SVG map showing the solar terminator, civil/nautical/astronomical twilight bands, sub-solar and sub-lunar points, night-side city lights, and hover-linked pins. Includes a ±12h meeting-planner time shift slider, rolling odometer digits, and search across 85+ cities plus all IANA time zones.
-- **12 languages & RTL (opt-in):** Built-in English (`en`) plus 11 tree-shakeable locale packs (`ur`, `ar`, `es`, `fr`, `de`, `pt`, `zh`, `ja`, `hi`, `tr`, `bn`) via `skyclock/locales` or individual `skyclock/locales/<code>` imports, with automatic RTL layout for Urdu and Arabic (clock digits, coastlines, and East-West solar path stay LTR).
+- **12 languages & RTL (opt-in):** Built-in English (`en`) plus 11 tree-shakeable locale packs (`ur`, `ar`, `es`, `fr`, `de`, `pt`, `zh`, `ja`, `hi`, `tr`, `bn`) via `skyclock/locales` or individual `skyclock/locales/<code>` imports, with automatic RTL layout for Urdu and Arabic (clock digits, coastlines, and solar timeline stay LTR).
 - **Hover card:** Hovering or focusing the button shows the full date, live seconds, up to 6 pinned world clocks, and the countdown to the next sunrise or sunset.
 - **Liquid glass variant:** Optional `variant="glass"` preset with specular bezel rims, concentric capsule controls, `prefers-reduced-transparency` / `prefers-contrast` fallbacks, and 9 built-in palettes (`auto`, `clear`, `frost`, `obsidian`, `emerald`, `ocean`, `amethyst`, `amber`, `rose`).
 - **Local-only:** Everything runs in the browser with no backend, API keys, or external requests. Optional geolocation rounds coordinates to ~10 km and stores them only in `localStorage`.
@@ -179,6 +181,42 @@ With the `<sky-clock>` element:
 
 ---
 
+### Sky location, time and privacy
+
+Open the location button in the sky to search for a city in English or the active language. **Automatic** clears the choice and returns to the device time zone estimate. Only the device-location button requests browser permission. A host-supplied location takes precedence. Supply an IANA time zone for a fixed sky outside the device zone.
+
+```ts
+import 'skyclock/style.css';
+import 'skyclock/locales/ur';
+import { mountSkyClock } from 'skyclock';
+
+const clock = mountSkyClock('#header-clock', {
+  location: { name: 'Lahore', lat: 31.55, lng: 74.34, tz: 'Asia/Karachi' },
+  locale: 'ur',
+  storagePrefix: null,
+});
+clock.setLocale?.('en');
+```
+
+The main clock and **Here** always follow the device. The chosen place controls the sky, countdown and Dynamic mode. Fixed coordinates without a zone use a nearby catalog match when available and otherwise the device zone. The preview spans the actual local day, including 23-hour and 25-hour days. On a repeated hour, the offset identifies the instant. Moving either slider leaves the active theme unchanged.
+
+The existing location key stores rounded device coordinates or the chosen city, coordinates, ID and zone. Setting `storagePrefix: null` disables browser storage even when key overrides are provided. Existing mode, format, location and world clock keys are reused.
+
+### Standalone language scripts
+
+Serve matching files from the same package version. Load the global bundle before its language scripts. Registration updates connected clocks that requested that language.
+
+```html
+<link rel="stylesheet" href="./dist/skyclock.css">
+<sky-clock locale="ar"></sky-clock>
+<script src="./dist/skyclock.global.js"></script>
+<script src="./dist/locales/ar.global.js"></script>
+```
+
+### Upgrading and rolling back
+
+Replace the JS, optional language packs and CSS together. Existing custom elements, controller calls, storage prefixes and CSS variables continue to work. The layout inside the dialog has changed. Use the public styling variables for custom colors and spacing. Test Dynamic mode and any host-managed theme on a staging page. To roll back, restore all files from the previous release together. Earlier versions can read the coordinates of a selected city but may interpret them as device coordinates.
+
 ## Options Reference (`SkyClockOptions`)
 
 | Option | Type | Default | Description |
@@ -201,7 +239,7 @@ With the `<sky-clock>` element:
 | `defaultClockFormat` | `'12' \| '24'` | `'12'` | Default time format when none is saved. |
 | `defaultCities` | `Array<string \| CityEntry>` | London, New York, Tokyo | Cities shown on first visit. |
 | `extraCities` | `CityEntry[]` | `[]` | Additional custom cities merged into the searchable catalog. |
-| `location` | `{ name, lat, lng } \| null` | `null` | Fixed coordinates override (disables timezone/geolocation inference). |
+| `location` | `{ name, lat, lng, tz? } \| null` | `null` | Fixed coordinates disable the picker. Pass an IANA time zone in `tz` for a remote location. |
 | `locale` | `SkyClockLocaleCode \| string` | Auto (`document.documentElement.lang` / `navigator.language`) | Active BCP 47 locale. Import `skyclock/locales` or `skyclock/locales/<code>` for non-English packs. |
 | `dir` | `'ltr' \| 'rtl' \| 'auto'` | Pack default (`'rtl'` for `ur`/`ar`) | Override text direction on trigger and portaled surfaces. |
 | `messages` | `Partial<SkyClockMessages>` | `undefined` | Partial copy overrides merged on top of the active locale pack. |

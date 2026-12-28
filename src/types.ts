@@ -45,6 +45,8 @@ export interface SkyLocation {
   name: string;
   lat: number;
   lng: number;
+  tz?: string;
+  id?: string;
   src: 'device' | 'tz' | 'approx' | 'custom';
 }
 
@@ -186,7 +188,7 @@ export interface SkyClockOptions {
   /**
    * Optional custom location override instead of timezone/geolocation inference.
    */
-  location?: { name: string; lat: number; lng: number } | null;
+  location?: { tz?: string; name: string; lat: number; lng: number } | null;
   /**
    * Optional BCP 47 locale tag (e.g. `'en'`, `'ur'`, `'ar'`, `'es'`, `'ja'`).
    * Import `'skyclock/locales'` or an individual `'skyclock/locales/<code>'` pack to enable non-English copy.
@@ -232,11 +234,13 @@ export interface SkyClockController {
   setClockFormat(format: ClockFormat): void;
   open(tab?: SkyClockTab): void;
   close(): void;
+  setLocale?(locale?: string, dir?: SkyClockDirection): void;
   refresh(): void;
   destroy(): void;
 }
 
 export interface ApplyStoredThemeOptions {
+  location?: SkyClockOptions['location'];
   storagePrefix?: string | null;
   storageKey?: string;
   storageKeys?: Partial<StorageKeyMap>;

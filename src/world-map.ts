@@ -155,7 +155,7 @@ export function paintWorldMap(
 
   const z = getZoneParts(date, 'UTC');
   const fmtCoord = (v: number, pos: string, neg: string) => `${Math.abs(v).toFixed(0)}°${v >= 0 ? pos : neg}`;
-  const utcParts = formatClockParts(date, 'UTC', false, use12h);
+  const utcParts = formatClockParts(date, 'UTC', false, use12h, pop.closest<HTMLElement>('[lang]')?.lang);
   const utcT = utcParts.ap ? `${utcParts.t} ${utcParts.ap}` : utcParts.t || `${pad2(z.h)}:${pad2(z.mi)}`;
   const latLbl = fmtCoord(sp.sun[1], 'N', 'S');
   const lngLbl = fmtCoord(sp.sun[0], 'E', 'W');
@@ -193,7 +193,7 @@ export function renderWorldMapPins(pop: Element, places: readonly CityEntry[]): 
         [-6, -4, 'end'],
         [-6, 10, 'end'],
       ];
-      const pick =
+      const available =
         candidates.find(([ox, oy, anchor]) => {
           const x0 = anchor === 'start' ? p[0] + ox : p[0] + ox - w;
           const y0 = p[1] + oy - 8;
@@ -202,12 +202,13 @@ export function renderWorldMapPins(pop: Element, places: readonly CityEntry[]): 
             x0 + w < 399 &&
             !boxes.some((b) => x0 < b[2] && x0 + w > b[0] && y0 < b[3] && y0 + 10 > b[1])
           );
-        }) ?? candidates[0]!;
+        });
+      const pick = available ?? candidates[0]!;
 
       const x0 = pick[2] === 'start' ? p[0] + pick[0] : p[0] + pick[0] - w;
-      boxes.push([x0, p[1] + pick[1] - 8, x0 + w, p[1] + pick[1] + 2]);
+      if (available) boxes.push([x0, p[1] + pick[1] - 8, x0 + w, p[1] + pick[1] + 2]);
 
-      return `<g class="sc-wm-pin${idx === 0 ? ' sc-wm-here' : ''}" data-id="${escHtml(c.id)}" transform="translate(${p[0].toFixed(1)} ${p[1].toFixed(1)})"><title>${escHtml(c.name)}</title><circle class="sc-wm-halo" r="6.5"/><circle class="sc-wm-dot" r="2.6"/><text x="${pick[0]}" y="${pick[1]}" text-anchor="${pick[2]}">${escHtml(c.name)}</text></g>`;
+      return `<g class="sc-wm-pin${idx === 0 ? ' sc-wm-here' : ''}" data-id="${escHtml(c.id)}" transform="translate(${p[0].toFixed(1)} ${p[1].toFixed(1)})"><title>${escHtml(c.name)}</title><circle class="sc-wm-halo" r="6.5"/><circle class="sc-wm-dot" r="2.6"/><text class="${available ? '' : 'sc-crowded'}" x="${pick[0]}" y="${pick[1]}" text-anchor="${pick[2]}">${escHtml(c.name)}</text></g>`;
     })
     .join('');
 }

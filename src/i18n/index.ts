@@ -18,8 +18,18 @@ export type {
 
 const LOCALE_REGISTRY = new Map<string, SkyClockLocalePack>([['en', EN_LOCALE]]);
 
+const listeners = new Set<(code: string) => void>();
+
+export function onPackRegistered(callback: (code: string) => void, signal: AbortSignal): void {
+  listeners.add(callback);
+  signal.addEventListener('abort', () => listeners.delete(callback), { once: true });
+}
+
 export function registerLocale(pack: SkyClockLocalePack): void {
-  LOCALE_REGISTRY.set(pack.code.toLowerCase(), pack);
+  const code = pack.code.toLowerCase();
+  if (LOCALE_REGISTRY.get(code) === pack) return;
+  LOCALE_REGISTRY.set(code, pack);
+  for (const notify of listeners) notify(code);
 }
 
 export function getLocalePack(code: string): SkyClockLocalePack | undefined {
@@ -53,7 +63,12 @@ export function resolveLocaleConfig(
   const rawTag = locale?.trim() || detectEnvironmentLocale();
   const base = normalizeBaseLocale(rawTag);
   const pack = LOCALE_REGISTRY.get(base) ?? EN_LOCALE;
-  const resolvedCode = rawTag || pack.code;
+  let resolvedCode: string = pack.code;
+  try {
+    if (LOCALE_REGISTRY.has(base)) {
+      resolvedCode = Intl.getCanonicalLocales(rawTag.trim().replace(/_/g, '-'))[0] || pack.code;
+    }
+  } catch { /* Invalid document language. Keep the registered fallback. */ }
   const resolvedDir: 'ltr' | 'rtl' =
     dir === 'ltr' || dir === 'rtl' ? dir : pack.dir;
 
@@ -71,7 +86,7 @@ export function resolveLocaleConfig(
   return {
     code: resolvedCode,
     dir: resolvedDir,
-    messages,
+    messages: { ...EN_MESSAGES, ...messages },
   };
 }
 

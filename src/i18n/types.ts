@@ -17,6 +17,13 @@ export type SkyClockLocaleCode =
 export type SkyClockDirection = 'ltr' | 'rtl' | 'auto';
 
 export interface SkyClockMessages {
+  nextLight?: string;
+  nextDark?: string;
+  close?: string;
+  details?: string;
+  skyLocation?: string;
+  automatic?: string;
+  places?: Record<string, string>;
   tabSky: string;
   tabWorld: string;
   ariaViews: string;

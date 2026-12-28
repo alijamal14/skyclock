@@ -1,3 +1,9 @@
+import '../src/i18n/locales';
+import { getLocalePack, type SkyClockController } from '../src/index';
+import { siteCopy } from './languages';
+import { buildSkySceneSvg, paintSkySceneSvg } from '../src/scene';
+import { getSkySnapshot } from '../src/astronomy';
+import { getLocalTimeZone, inferLocationFromTimeZone } from '../src/cities';
 import '../src/styles/skyclock.css';
 import '../src/element';
 import {
@@ -13,14 +19,31 @@ import {
 } from '../src/index';
 
 applyStoredTheme();
+let words = siteCopy.en;
+let messages = getLocalePack('en')!.messages;
+const scene = document.querySelector<HTMLButtonElement>('#hero-scene')!;
+scene.innerHTML = buildSkySceneSvg(false, 'demo-landscape');
+const paintHero = () => {
+  const tz = getLocalTimeZone();
+  paintSkySceneSvg(scene.querySelector('svg'), getSkySnapshot(new Date(), {
+    ...inferLocationFromTimeZone(tz), tz,
+  }), messages);
+};
+paintHero();
+window.setInterval(paintHero, 30000);
+scene.onclick = e => { e.stopPropagation(); heroClock?.open('sky'); };
 
 const heroClock = document.getElementById('hero-clock') as SkyClockElement | null;
 const statMode = document.getElementById('stat-mode');
 const statResolved = document.getElementById('stat-resolved');
 
 function updateStatus(mode?: string | null, resolved?: string | null) {
-  if (statMode && mode) statMode.textContent = mode;
-  if (statResolved && resolved) statResolved.textContent = resolved;
+  const names: Record<string,string> = {
+    system: messages.modeSystemLabel, light: messages.modeLightLabel,
+    dark: messages.modeDarkLabel, dynamic: messages.modeDynamicLabel,
+  };
+  if (statMode && mode) statMode.textContent = names[mode] ?? mode;
+  if (statResolved && resolved) statResolved.textContent = names[resolved] ?? resolved;
 }
 
 if (heroClock) {
@@ -42,18 +65,22 @@ document.getElementById('open-world-btn')?.addEventListener('click', (e) => {
 });
 
 const followTarget = document.getElementById('demo-follow-mount');
-if (followTarget) {
-  mountSkyClock(followTarget, {
+let followClock: SkyClockController | undefined;
+function localizeFollow(locale: SkyClockLocaleCode) {
+  if (!followTarget) return;
+  const defaultMode = followClock?.getMode();
+  followClock?.destroy();
+  followClock = mountSkyClock(followTarget, {
+    locale, defaultMode,
     storagePrefix: null,
     manageDocument: false,
     allowGeolocation: false,
     follow: {
-      label: 'Workspace',
-      hint: 'Org default',
+      label: words.workspace,
+      hint: messages.modeAutoHint,
       icon: 'branch',
       resolve: () => (document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light'),
-      note: () =>
-        '<b>Workspace:</b> follows the organization default theme while allowing per-user overrides.',
+      note: () => words.follow,
     },
   });
 }
@@ -87,12 +114,12 @@ type CodeFormat = 'html' | 'js';
 
 const LOCATION_PRESETS: Record<
   Exclude<LocationKey, 'local'>,
-  { name: string; lat: number; lng: number }
+  { name: string; lat: number; lng: number; tz: string }
 > = {
-  karachi: { name: 'Karachi', lat: 24.86, lng: 67.01 },
-  singapore: { name: 'Singapore', lat: 1.35, lng: 103.82 },
-  sydney: { name: 'Sydney', lat: -33.87, lng: 151.21 },
-  tromso: { name: 'Tromso', lat: 69.65, lng: 18.96 },
+  karachi: { name: 'Karachi', tz: 'Asia/Karachi', lat: 24.86, lng: 67.01 },
+  singapore: { name: 'Singapore', tz: 'Asia/Singapore', lat: 1.35, lng: 103.82 },
+  sydney: { name: 'Sydney', tz: 'Australia/Sydney', lat: -33.87, lng: 151.21 },
+  tromso: { name: 'Tromsø', tz: 'Europe/Oslo', lat: 69.65, lng: 18.96 },
 };
 
 interface PlaygroundState {
@@ -182,14 +209,13 @@ function buildSnippet(): string {
     if (!state.allowGeolocation) attrs.push('allow-geolocation="false"');
 
     const attrStr = attrs.length ? ` ${attrs.join(' ')}` : '';
-    let snippet = nonEnLocale
-      ? `<!-- Import the locale pack once in your app entry -->\n<script type="module">\n  import 'skyclock/locales/${state.locale}';\n  import 'skyclock/element';\n</script>\n\n<sky-clock${attrStr}></sky-clock>`
-      : `<sky-clock${attrStr}></sky-clock>`;
+    const pack = nonEnLocale ? `import 'skyclock/locales/${state.locale}';\n  ` : '';
+    let snippet = `<script type="module">\n  ${pack}import 'skyclock/style.css';\n  import 'skyclock/element';\n</script>\n<sky-clock${attrStr}></sky-clock>`;
     if (state.follow || locPreset) {
       const optLines: string[] = [];
       if (locPreset) {
         optLines.push(
-          `    location: { name: '${locPreset.name}', lat: ${locPreset.lat}, lng: ${locPreset.lng} },`,
+          `    location: { name: '${locPreset.name}', lat: ${locPreset.lat}, lng: ${locPreset.lng}, tz: '${locPreset.tz}' },`,
         );
       }
       if (state.follow) {
@@ -204,7 +230,7 @@ function buildSnippet(): string {
     }
     if (accentClass) {
       const t = ACCENT_TOKENS[state.accent as Exclude<AccentKey, 'blue'>];
-      snippet += `\n\n/* CSS for ${accentClass} */\n.${accentClass} {\n  --sc-primary: ${t.light};\n  --sc-primary-text: ${t.textLight};\n}`;
+      snippet += `\n\n<style>/* CSS for ${accentClass} */\n.${accentClass} {\n  --sc-primary: ${t.light};\n  --sc-primary-text: ${t.textLight};\n}</style>`;
     }
     return snippet;
   }
@@ -217,7 +243,7 @@ function buildSnippet(): string {
   if (accentClass) lines.push(`  className: '${accentClass}',`);
   if (nonEnLocale) lines.push(`  locale: '${state.locale}',`);
   if (locPreset) {
-    lines.push(`  location: { name: '${locPreset.name}', lat: ${locPreset.lat}, lng: ${locPreset.lng} },`);
+    lines.push(`  location: { name: '${locPreset.name}', lat: ${locPreset.lat}, lng: ${locPreset.lng}, tz: '${locPreset.tz}' },`);
   }
   if (state.clockFormat !== '12') lines.push(`  defaultClockFormat: '${state.clockFormat}',`);
   if (state.align !== 'auto') lines.push(`  align: '${state.align}',`);
@@ -296,15 +322,14 @@ function syncPlaygroundUI(remountClock = true): void {
     pgClock.setAttribute('allow-geolocation', String(state.allowGeolocation));
     const locPreset = state.locationKey !== 'local' ? LOCATION_PRESETS[state.locationKey] : null;
     const nextOptions: Partial<SkyClockOptions> = {};
-    if (locPreset) nextOptions.location = locPreset;
+    if (locPreset) nextOptions.location = { ...locPreset, name: messages.places?.[locPreset.name] ?? locPreset.name };
     if (state.follow) {
       nextOptions.follow = {
-        label: 'Workspace',
-        hint: 'Org default',
+        label: words.workspace,
+        hint: messages.modeAutoHint,
         icon: 'branch',
         resolve: () => (document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light'),
-        note: () =>
-          '<b>Workspace:</b> follows the organization default theme while allowing per-user overrides.',
+        note: () => words.follow,
       };
     }
     pgClock.options = nextOptions;
@@ -371,27 +396,70 @@ document.querySelectorAll<HTMLButtonElement>('[data-pg-loc]').forEach((btn) => {
   });
 });
 
-const LOCALE_LOADERS: Record<Exclude<SkyClockLocaleCode, 'en'>, () => Promise<unknown>> = {
-  ur: () => import('../src/i18n/locales/ur'),
-  ar: () => import('../src/i18n/locales/ar'),
-  es: () => import('../src/i18n/locales/es'),
-  fr: () => import('../src/i18n/locales/fr'),
-  de: () => import('../src/i18n/locales/de'),
-  pt: () => import('../src/i18n/locales/pt'),
-  zh: () => import('../src/i18n/locales/zh'),
-  ja: () => import('../src/i18n/locales/ja'),
-  hi: () => import('../src/i18n/locales/hi'),
-  tr: () => import('../src/i18n/locales/tr'),
-  bn: () => import('../src/i18n/locales/bn'),
-};
-
-async function setPlaygroundLocale(code: SkyClockLocaleCode): Promise<void> {
+const language = document.querySelector<HTMLSelectElement>('#site-language')!;
+for (const option of Array.from(pgLocaleSelect!.options)) {
+  option.text = getLocalePack(option.value)!.nativeName;
+  language.add(new Option(option.text, option.value));
+}
+function setPlaygroundLocale(code: SkyClockLocaleCode) {
+  const pack = getLocalePack(code)!;
   state.locale = code;
-  if (code !== 'en') {
-    await LOCALE_LOADERS[code]();
-  }
+  language.value = code;
+  words = siteCopy[code];
+  messages = pack.messages;
+  document.documentElement.lang = code;
+  document.documentElement.dir = pack.dir;
+  document.title = 'SkyClock · ' + words.headline;
+  const m = messages, w = words;
+  const set = (selector: string, ...labels: string[]) => {
+    document.querySelectorAll<HTMLElement>(selector).forEach((el, i) => {
+      const text = labels[i] ?? labels[0]!;
+      const value = el.querySelector('.ctrl-val');
+      el.textContent = text;
+      if (value) el.append(' ', value);
+    });
+  };
+  set('.nav a', w.demo, w.styles, w.start, 'GitHub', 'npm');
+  set('.hero .pill', 'SkyClock · JavaScript · MIT');
+  set('.hero h1', w.headline);
+  set('.lead', w.intro);
+  set('#open-sky-btn, #pg-open-sky', m.tabSky);
+  set('#open-world-btn, #pg-open-world', m.tabWorld);
+  set('.section-head h2', w.demo, w.styles, w.start);
+  set('.section-head p', w.tryIt, w.preview, w.install);
+  set('.ctrl-group h3',w.style,w.tint,w.accent,w.backdrop,w.align,w.language,m.skyLocation!,w.options);
+  set('[data-pg-variant="default"]', w.adaptive);
+  set('[data-pg-backdrop]', m.automatic!,w.aurora,m.sunset,w.mesh,m.daylight);
+  set('[data-pg-align]',m.automatic!,w.left,w.right);
+  set('[data-pg-loc]',m.here,...Object.values(LOCATION_PRESETS).map(v=>m.places?.[v.name] ?? v.name));
+  set('.toggle-grid span',m.tabWorld,m.ariaWorldMap,w.workspace,m.useMyLocation);
+  set('#pg-reset',w.reset);
+  set('#pg-copy',w.copy);
+  set('.card h3',w.adaptive,'Liquid Glass',w.workspace,w.sky);
+  set('.card > p',w.preview,w.glass,w.follow,w.compact);
+  set('.code-card h3','1. Web Component','2. JavaScript / TypeScript','3. CDN');
+  set('.footer p','SkyClock · MIT · SunCalc (BSD-2-Clause) · d3-geo · topojson-client · Natural Earth (ISC)');
+  document.querySelectorAll('.status-strip > span').forEach((el,i) => {
+    el.firstChild!.textContent = (i ? w.theme : w.style) + ' · ';
+  });
+  for (const sel of [language, pgLocaleSelect!]) sel.setAttribute('aria-label',w.language);
+  document.querySelector('.nav')!.setAttribute('aria-label','SkyClock');
+  document.querySelectorAll('.ctrl-group [role=group],.card [role=group]').forEach(group=>{
+    const label = group.closest('.ctrl-group,.card')?.querySelector('h3')?.textContent;
+    if (label) group.setAttribute('aria-label',label);
+  });
+  document.querySelectorAll<HTMLElement>('.swatch-btn').forEach(el=>{
+    const name = el.dataset.pgTint ?? el.dataset.pgAccent ?? el.dataset.cardTint;
+    if (name) el.setAttribute('aria-label',el.title = (el.dataset.pgAccent ? w.accent : w.tint) + ' · ' + name);
+  });
+  scene.setAttribute('aria-label',m.tabSky);
+  paintHero();
+  document.querySelectorAll('sky-clock').forEach(el=>el.setAttribute('locale',code));
+  localizeFollow(code);
+  updateStatus(heroClock?.getMode(),heroClock?.getResolvedTheme());
   syncPlaygroundUI(true);
 }
+language.onchange = () => setPlaygroundLocale(language.value as SkyClockLocaleCode);
 
 pgLocaleSelect?.addEventListener('change', () => {
   void setPlaygroundLocale(pgLocaleSelect.value as SkyClockLocaleCode);
@@ -428,7 +496,7 @@ pgOpenWorldBtn?.addEventListener('click', (e) => {
 });
 
 document.getElementById('pg-reset')?.addEventListener('click', () => {
-  Object.assign(state, DEFAULT_PG_STATE);
+  Object.assign(state, DEFAULT_PG_STATE, { locale: state.locale });
   syncPlaygroundUI(true);
 });
 
@@ -437,18 +505,19 @@ pgCopyBtn?.addEventListener('click', async () => {
   if (!text) return;
   try {
     await navigator.clipboard.writeText(text);
-    pgCopyBtn.textContent = 'Copied';
-    if (pgCopyStatus) pgCopyStatus.textContent = 'Code snippet copied to clipboard.';
+    pgCopyBtn.textContent = words.copied;
+    if (pgCopyStatus) pgCopyStatus.textContent = words.copied;
   } catch {
-    pgCopyBtn.textContent = 'Select code';
-    if (pgCopyStatus) pgCopyStatus.textContent = 'Could not access clipboard. Select the code manually.';
+    pgCopyBtn.textContent = words.select;
+    if (pgCodeOut) window.getSelection()?.selectAllChildren(pgCodeOut);
+    if (pgCopyStatus) pgCopyStatus.textContent = words.select;
   }
   window.setTimeout(() => {
-    pgCopyBtn.textContent = 'Copy';
+    pgCopyBtn.textContent = words.copy;
   }, 1800);
 });
 
-syncPlaygroundUI(false);
+setPlaygroundLocale(getLocalePack(navigator.language)?.code ?? 'en');
 
 function syncAdaptiveGlassPreviews(resolved?: string | null): void {
   const mode = resolved === 'dark' || resolved === 'light'

@@ -7,3 +7,6 @@ coverage/
 *.tgz
 .DS_Store
 Thumbs.db
+graphify-out/.graphify_build_state.json
+graphify-out/.graphify_labels.json.sig
+graphify-out/.graphify_labels.pending.json

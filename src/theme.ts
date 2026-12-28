@@ -55,8 +55,11 @@ export function applyStoredTheme(options: ApplyStoredThemeOptions = {}): {
   } else if (mode === 'system') {
     resolved = getSystemTheme();
   } else {
+    const fixed = options.location;
     let loc = inferLocationFromTimeZone(getLocalTimeZone());
-    if (keys) {
+    if (fixed && Number.isFinite(fixed.lat) && Number.isFinite(fixed.lng)) {
+      loc = { ...fixed, src: 'custom' };
+    } else if (keys) {
       try {
         const savedLoc = JSON.parse(adapter.get(keys.location) || 'null');
         if (savedLoc && Number.isFinite(savedLoc.lat) && Number.isFinite(savedLoc.lng)) {
