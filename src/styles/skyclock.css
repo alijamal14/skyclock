@@ -50,7 +50,9 @@ sky-clock {
   --sc-warning: #d97706;
   --sc-warning-text: #b45309;
   --sc-danger-text: #b91c1c;
-  --sc-shadow-lg: 0 22px 55px -24px rgba(15, 23, 42, 0.45);
+  --sc-shadow-lg:
+    0 4px 14px -4px rgba(15, 23, 42, 0.1),
+    0 24px 54px -22px rgba(15, 23, 42, 0.34);
   --sc-radius: 15px;
   --sc-z-hover: 9990;
   --sc-z-popover: 10010;
@@ -116,7 +118,9 @@ sky-clock {
   --sc-warning: #f59e0b;
   --sc-warning-text: #fbbf24;
   --sc-danger-text: #fca5a5;
-  --sc-shadow-lg: 0 24px 64px -22px rgba(0, 0, 0, 0.72);
+  --sc-shadow-lg:
+    0 6px 18px -6px rgba(0, 0, 0, 0.42),
+    0 28px 66px -22px rgba(0, 0, 0, 0.68);
   --sc-wm-ocean: #15264a;
   --sc-wm-ocean-2: #0e1a36;
   --sc-wm-land: #3a4968;
@@ -427,6 +431,14 @@ sky-clock {
   opacity: calc(0.28 + 0.72 * var(--day, 1));
 }
 
+.sc-sky-svg .sc-cloud-shade {
+  opacity: 0.42;
+}
+
+.sc-sky-svg .sc-gsh {
+  fill: rgba(10, 22, 18, 0.16);
+}
+
 .sc-sky-svg .sc-rays {
   fill: #ffc83d;
   opacity: calc(0.35 + 0.65 * var(--day, 1));
@@ -681,7 +693,9 @@ sky-clock {
   position: relative;
   overflow: hidden;
   border-radius: 14px;
-  box-shadow: 0 12px 30px -18px rgba(16, 24, 40, 0.65);
+  box-shadow:
+    0 2px 6px rgba(15, 23, 42, 0.08),
+    0 12px 28px -16px rgba(15, 23, 42, 0.45);
   container-type: inline-size;
 }
 

@@ -21,8 +21,11 @@ export const SKY_SCENE_CFG: Record<'big' | 'mini', SceneGeometry> = {
   mini: { w: 64, h: 36, hz: 23, top: 7, sr: 4.4, mr: 3.6 },
 };
 
-const CLOUD_PATH =
-  'M6 16C1 16 0 9 5 8C5 3 12 1 15 5C17 0 26 0 28 6C33 5 37 9 34 13C37 16 34 16 32 16Z';
+const CLOUD_PATHS = [
+  'M6 16C1 16 0 10.5 4.5 9C5 4.5 10.5 2 14.5 4.8C17.5 0.5 25.5 0.5 28.5 5.6C33 4.8 36.8 8.2 35.2 12.2C38.5 13 37.8 16 34 16Z',
+  'M5 14C1 14 0.5 9.8 4.8 8.8C6 5.2 11.2 3.8 15.2 6.2C18.5 2.5 26 2.8 29 6.8C33.5 6 38.5 8 39 11.2C41 12 40.2 14 37 14Z',
+  'M4 11C1 11 0.5 8.2 3.8 7.5C6.2 4.5 12.5 4.2 16 6.2C19.5 3.6 25.8 4.4 28.2 7.2C31.5 6.8 35.2 8.2 34.8 11Z',
+] as const;
 
 export function buildSkySceneSvg(mini: boolean, uid: string): string {
   const c = SKY_SCENE_CFG[mini ? 'mini' : 'big'];
@@ -42,8 +45,22 @@ export function buildSkySceneSvg(mini: boolean, uid: string): string {
         }"/>`;
   }).join('');
 
-  const cloud = (y: number, s: number, dur: number, del: number, fx: number, tx: number) =>
-    `<g class="sc-drift" style="--dur:${dur}s;--del:${del}s;--fx:${fx}px;--tx:${tx}px"><g transform="translate(0 ${y}) scale(${s})"><path class="sc-cloud" d="${CLOUD_PATH}"/></g></g>`;
+  const cloud = (
+    shapeIdx: 0 | 1 | 2,
+    y: number,
+    s: number,
+    dur: number,
+    del: number,
+    fx: number,
+    tx: number,
+    op = 1,
+  ) => {
+    const d = CLOUD_PATHS[shapeIdx];
+    const shade = mini
+      ? ''
+      : `<path class="sc-cloud-shade" transform="translate(0 1.6)" d="${d}"/>`;
+    return `<g class="sc-drift" style="--dur:${dur}s;--del:${del}s;--fx:${fx}px;--tx:${tx}px"><g transform="translate(0 ${y}) scale(${s})" opacity="${op}">${shade}<path class="sc-cloud" d="${d}"/></g></g>`;
+  };
 
   const arc = mini
     ? ''
@@ -82,9 +99,11 @@ export function buildSkySceneSvg(mini: boolean, uid: string): string {
   ];
 
   const hills = mini
-    ? '<path class="sc-h2" d="M0 25C12 21 22 22 32 24S52 21 64 23V36H0Z"/><path class="sc-h1" d="M0 29C16 26 30 28 40 29S56 26 64 28V36H0Z"/>'
-    : `<path class="sc-h3" d="M0 124C52 110 105 113 152 120S252 108 310 115 372 118 400 114V200H0Z"/>
-      <path class="sc-h2" d="M0 144C55 128 120 132 175 142S275 125 335 136 392 140 400 138V200H0Z"/>
+    ? `<path class="sc-h2" fill="url(#${u}h2)" d="M0 25C12 21 22 22 32 24S52 21 64 23V36H0Z"/><path class="sc-h1" fill="url(#${u}h1)" d="M0 29C16 26 30 28 40 29S56 26 64 28V36H0Z"/>`
+    : `<rect class="sc-haze" x="0" y="${c.hz - 26}" width="${c.w}" height="34" fill="url(#${u}hz)"/>
+      <path class="sc-h3" fill="url(#${u}h3)" d="M0 124C52 110 105 113 152 120S252 108 310 115 372 118 400 114V200H0Z"/>
+      <path class="sc-h2" fill="url(#${u}h2)" d="M0 144C55 128 120 132 175 142S275 125 335 136 392 140 400 138V200H0Z"/>
+      <g class="sc-gsh"><ellipse cx="261" cy="162" rx="14" ry="3"/><ellipse cx="292.5" cy="162" rx="17" ry="3.2"/><ellipse cx="322.5" cy="162" rx="12" ry="2.6"/><ellipse cx="59.5" cy="158" rx="9" ry="2.4"/><ellipse cx="83.3" cy="161" rx="7" ry="2"/><ellipse cx="373.3" cy="156" rx="8" ry="2.1"/></g>
       <g class="sc-town">${houses
         .map(
           ([x, y, w, h, wins]) =>
@@ -96,14 +115,14 @@ export function buildSkySceneSvg(mini: boolean, uid: string): string {
               .join('')}`,
         )
         .join('')}</g>
-      <path class="sc-h1" d="M0 166C70 149 145 157 215 163S330 149 400 157V200H0Z"/>
+      <path class="sc-h1" fill="url(#${u}h1)" d="M0 166C70 149 145 157 215 163S330 149 400 157V200H0Z"/>
       <g class="sc-trees"><rect class="sc-tk" x="58" y="146" width="3" height="12" rx="1"/><circle class="sc-tc" cx="59.5" cy="142" r="9"/><rect class="sc-tk" x="82" y="152" width="2.6" height="9" rx="1"/><circle class="sc-tc" cx="83.3" cy="148.5" r="6.5"/><rect class="sc-tk" x="372" y="146" width="2.6" height="10" rx="1"/><circle class="sc-tc" cx="373.3" cy="142.5" r="7"/></g>`;
 
   const clouds = mini
-    ? cloud(8, 0.34, 46, -12, -14, 70)
-    : cloud(54, 1.0, 88, -12, -60, 440) +
-      cloud(68, 0.78, 122, -74, -60, 440) +
-      cloud(44, 0.56, 158, -110, -60, 440);
+    ? cloud(0, 8, 0.34, 46, -12, -14, 70, 0.92)
+    : cloud(0, 52, 1.05, 88, -14, -64, 444, 0.9) +
+      cloud(1, 66, 0.84, 122, -76, -64, 444, 0.78) +
+      cloud(2, 42, 0.72, 158, -118, -64, 444, 0.62);
 
   return `<svg class="sc-sky-svg" data-mini="${mini ? 1 : 0}" viewBox="0 0 ${c.w} ${c.h}" preserveAspectRatio="xMidYMid slice" ${
     mini ? 'aria-hidden="true" focusable="false"' : 'role="img" aria-label="Live astronomical sky"'
@@ -113,6 +132,22 @@ export function buildSkySceneSvg(mini: boolean, uid: string): string {
         <stop class="sc-st0" offset="0"/>
         <stop class="sc-st1" offset=".45"/>
         <stop class="sc-st2" offset="${(c.hz / c.h).toFixed(2)}"/>
+      </linearGradient>
+      <linearGradient id="${u}hz" x1="0" y1="0" x2="0" y2="1">
+        <stop class="sc-hza" offset="0" stop-opacity="0"/>
+        <stop class="sc-hza" offset="1" stop-opacity=".42"/>
+      </linearGradient>
+      <linearGradient id="${u}h3" x1="0" y1="0" x2="0" y2="1">
+        <stop class="sc-h3a" offset="0"/>
+        <stop class="sc-h3b" offset="1"/>
+      </linearGradient>
+      <linearGradient id="${u}h2" x1="0" y1="0" x2="0" y2="1">
+        <stop class="sc-h2a" offset="0"/>
+        <stop class="sc-h2b" offset="1"/>
+      </linearGradient>
+      <linearGradient id="${u}h1" x1="0" y1="0" x2="0" y2="1">
+        <stop class="sc-h1a" offset="0"/>
+        <stop class="sc-h1b" offset="1"/>
       </linearGradient>
       <radialGradient id="${u}g">
         <stop offset="0" stop-color="#fff3a6" stop-opacity=".95"/>
@@ -243,13 +278,19 @@ export function paintSkySceneSvg(
   q('.sc-st0')?.setAttribute('stop-color', p.s0);
   q('.sc-st1')?.setAttribute('stop-color', p.s1);
   q('.sc-st2')?.setAttribute('stop-color', p.s2);
-  q('.sc-h3')?.setAttribute('fill', p.h3);
-  q('.sc-h2')?.setAttribute('fill', p.h2);
-  q('.sc-h1')?.setAttribute('fill', p.h1);
+  all('.sc-hza', (e) => e.setAttribute('stop-color', p.s2));
+  q('.sc-haze')?.setAttribute('opacity', (0.35 + 0.65 * day).toFixed(2));
+  q('.sc-h3a')?.setAttribute('stop-color', mixHex(p.h3, '#ffffff', 0.08 * day));
+  q('.sc-h3b')?.setAttribute('stop-color', mixHex(p.h3, '#09111f', 0.14));
+  q('.sc-h2a')?.setAttribute('stop-color', mixHex(p.h2, '#ffffff', 0.08 * day));
+  q('.sc-h2b')?.setAttribute('stop-color', mixHex(p.h2, '#09111f', 0.14));
+  q('.sc-h1a')?.setAttribute('stop-color', mixHex(p.h1, '#ffffff', 0.08 * day));
+  q('.sc-h1b')?.setAttribute('stop-color', mixHex(p.h1, '#09111f', 0.14));
 
   all('.sc-ho', (e) => e.setAttribute('fill', p.ho));
   all('.sc-ro', (e) => e.setAttribute('fill', p.ro));
   all('.sc-cloud', (e) => e.setAttribute('fill', p.cl));
+  all('.sc-cloud-shade', (e) => e.setAttribute('fill', mixHex(p.cl, p.s1, 0.24)));
   all('.sc-wb', (e) => e.setAttribute('fill', mixHex('#bfe0f5', '#1c2045', night)));
   all('.sc-tc', (e) => e.setAttribute('fill', mixHex(p.h1, '#0d1a12', 0.22)));
   all('.sc-tk', (e) => e.setAttribute('fill', mixHex('#7a5236', '#16142a', night)));

@@ -185,6 +185,7 @@ With the `<sky-clock>` element:
 | --- | --- | --- | --- |
 | `storagePrefix` | `string \| null` | `'skyclock'` | `localStorage` key prefix. Pass `null` to disable persistence. |
 | `storageKey` | `string` | `undefined` | Override only the theme storage key (useful when migrating existing apps). |
+| `storageKeys` | `Partial<StorageKeyMap>` | `undefined` | Override individual `localStorage` keys (`theme`, `daylight`, `tab`, `clockFormat`, `location`, `worldClocks`). |
 | `defaultMode` | `'system' \| 'light' \| 'dark' \| 'dynamic' \| 'auto'` | `'system'` (or `'auto'` with `follow`) | Initial mode when no preference is saved. |
 | `manageDocument` | `boolean` | `true` | Automatically update `data-theme`, `data-theme-pref`, and `.dark` on `themeTarget`. |
 | `themeTarget` | `HTMLElement` | `document.documentElement` | Target element for theme attribute/class updates. |
@@ -207,6 +208,7 @@ With the `<sky-clock>` element:
 | `follow` | `FollowModeOption \| null` | `null` | Adds a 5th theme card that follows an external light/dark resolver. |
 | `portalTarget` | `HTMLElement` | `document.body` | Container element for the fixed popover and hover tooltip. |
 | `onThemeChange` | `({ mode, resolved }) => void` | `undefined` | Callback fired whenever theme mode or resolved theme changes. |
+| `onClockFormatChange` | `(format: '12' \| '24') => void` | `undefined` | Callback fired whenever the user toggles between `12h` and `24h` clock formats (also emits `skyclock:format`). Controller and `<sky-clock>` expose `getClockFormat()` and `setClockFormat()`. |
 | `onNotice` | `(message: string) => void` | Built-in toast | Custom handler for status messages (sunrise/sunset switch, limits). |
 
 ### `<sky-clock>` HTML Attributes

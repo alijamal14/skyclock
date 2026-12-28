@@ -16,16 +16,17 @@ export interface StorageKeyMap {
 export function resolveStorageKeys(
   prefix: string | null | undefined = 'skyclock',
   themeStorageKeyOverride?: string,
+  keyOverrides?: Partial<StorageKeyMap>,
 ): StorageKeyMap | null {
-  if (prefix === null && !themeStorageKeyOverride) return null;
+  if (prefix === null && !themeStorageKeyOverride && !keyOverrides) return null;
   const p = prefix ?? 'skyclock';
   return {
-    theme: themeStorageKeyOverride || `${p}:theme`,
-    daylight: `${p}:daylight`,
-    tab: `${p}:tab`,
-    clockFormat: `${p}:clock-fmt`,
-    location: `${p}:loc`,
-    worldClocks: `${p}:world-clocks`,
+    theme: keyOverrides?.theme || themeStorageKeyOverride || `${p}:theme`,
+    daylight: keyOverrides?.daylight || `${p}:daylight`,
+    tab: keyOverrides?.tab || `${p}:tab`,
+    clockFormat: keyOverrides?.clockFormat || `${p}:clock-fmt`,
+    location: keyOverrides?.location || `${p}:loc`,
+    worldClocks: keyOverrides?.worldClocks || `${p}:world-clocks`,
   };
 }
 
@@ -46,8 +47,9 @@ function getSafeLocalStorage(): Storage | null {
 export function createStorage(
   prefix: string | null | undefined = 'skyclock',
   themeStorageKeyOverride?: string,
+  keyOverrides?: Partial<StorageKeyMap>,
 ): { keys: StorageKeyMap | null; adapter: StorageAdapter } {
-  const keys = resolveStorageKeys(prefix, themeStorageKeyOverride);
+  const keys = resolveStorageKeys(prefix, themeStorageKeyOverride, keyOverrides);
   const memory = new Map<string, string>();
   const storage = keys !== null ? getSafeLocalStorage() : null;
 

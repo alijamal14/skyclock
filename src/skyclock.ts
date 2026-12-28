@@ -30,6 +30,7 @@ import { createStorage } from './storage';
 import { applyThemeToElement, getSystemTheme } from './theme';
 import type {
   CityEntry,
+  ClockFormat,
   IconName,
   ResolvedTheme,
   SkyClockController,
@@ -138,7 +139,11 @@ export function mountSkyClock(
     ? [...CURATED_CITIES, ...options.extraCities.filter((c) => isValidTimeZone(c.tz))]
     : CURATED_CITIES;
 
-  const { keys, adapter: store } = createStorage(options.storagePrefix, options.storageKey);
+  const { keys, adapter: store } = createStorage(
+    options.storagePrefix,
+    options.storageKey,
+    options.storageKeys,
+  );
 
   const { code: activeLocale, dir: activeDir, messages: msg } = resolveLocaleConfig(
     options.locale,
@@ -1176,6 +1181,38 @@ export function mountSkyClock(
     tickHover();
   }
 
+  function applyClockFormat(format: ClockFormat, notifyHost: boolean): void {
+    use12h = format === '12';
+    if (keys) store.set(keys.clockFormat, format);
+    const pop = isOpen ? popover.querySelector<HTMLElement>('.sc-pop') : null;
+    if (pop) {
+      pop.querySelectorAll<HTMLButtonElement>('[data-fmt]').forEach((x) => {
+        x.setAttribute('aria-pressed', String((x.dataset.fmt === '12') === use12h));
+      });
+      refreshClockFormat(pop);
+      if (pop.dataset.wc) {
+        tickWorldList(pop);
+        pop.querySelector('.sc-wm-shift input')?.dispatchEvent(new Event('input'));
+      }
+    } else {
+      tickButton();
+      tickHover();
+    }
+    if (notifyHost) {
+      try {
+        options.onClockFormatChange?.(format);
+      } catch {
+        /* isolate consumer callback errors */
+      }
+      host.dispatchEvent(
+        new CustomEvent('skyclock:format', {
+          bubbles: true,
+          detail: { format },
+        }),
+      );
+    }
+  }
+
   function requestGeolocation(): void {
     if (!allowGeolocation) return;
     if (typeof navigator === 'undefined' || !navigator.geolocation) {
@@ -1340,16 +1377,7 @@ export function mountSkyClock(
     // 12h / 24h segmented toggle
     pop.querySelectorAll<HTMLButtonElement>('[data-fmt]').forEach((b) => {
       b.addEventListener('click', () => {
-        use12h = b.dataset.fmt === '12';
-        if (keys) store.set(keys.clockFormat, use12h ? '12' : '24');
-        pop.querySelectorAll('[data-fmt]').forEach((x) => {
-          x.setAttribute('aria-pressed', String(x === b));
-        });
-        refreshClockFormat(pop);
-        if (pop.dataset.wc) {
-          tickWorldList(pop);
-          pop.querySelector('.sc-wm-shift input')?.dispatchEvent(new Event('input'));
-        }
+        applyClockFormat(b.dataset.fmt === '12' ? '12' : '24', true);
       });
     });
 
@@ -1598,6 +1626,8 @@ export function mountSkyClock(
         if (note) note.innerHTML = buildNoteHtml();
       }
     },
+    getClockFormat: () => (use12h ? '12' : '24'),
+    setClockFormat: (format) => applyClockFormat(format, false),
     open: (tab) => openPopover(tab),
     close: () => closePopover(),
     refresh: () => {

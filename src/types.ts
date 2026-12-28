@@ -1,6 +1,7 @@
 import type { SkyClockDirection, SkyClockLocaleCode, SkyClockMessages } from './i18n/types';
+import type { StorageKeyMap } from './storage';
 
-export type { SkyClockDirection, SkyClockLocaleCode, SkyClockMessages };
+export type { SkyClockDirection, SkyClockLocaleCode, SkyClockMessages, StorageKeyMap };
 
 export type BuiltInThemeMode = 'system' | 'light' | 'dark' | 'dynamic';
 export type ThemeMode = BuiltInThemeMode | 'auto';
@@ -113,6 +114,10 @@ export interface SkyClockOptions {
    */
   storageKey?: string;
   /**
+   * Override individual localStorage keys (`theme`, `daylight`, `tab`, `clockFormat`, `location`, `worldClocks`).
+   */
+  storageKeys?: Partial<StorageKeyMap>;
+  /**
    * Initial theme mode when no preference is stored.
    * Defaults to `'auto'` when `follow` is configured, otherwise `'system'`.
    */
@@ -209,6 +214,10 @@ export interface SkyClockOptions {
    */
   onThemeChange?: (detail: ThemeChangeDetail) => void;
   /**
+   * Callback fired whenever the user toggles between 12h and 24h clock formats.
+   */
+  onClockFormatChange?: (format: ClockFormat) => void;
+  /**
    * Optional callback for status notifications (e.g. sunrise/sunset theme switch).
    * If omitted, SkyClock displays a subtle built-in status toast.
    */
@@ -219,6 +228,8 @@ export interface SkyClockController {
   getMode(): ThemeMode;
   getResolvedTheme(): ResolvedTheme;
   setMode(mode: ThemeMode, options?: { animate?: boolean }): void;
+  getClockFormat(): ClockFormat;
+  setClockFormat(format: ClockFormat): void;
   open(tab?: SkyClockTab): void;
   close(): void;
   refresh(): void;
@@ -228,6 +239,7 @@ export interface SkyClockController {
 export interface ApplyStoredThemeOptions {
   storagePrefix?: string | null;
   storageKey?: string;
+  storageKeys?: Partial<StorageKeyMap>;
   defaultMode?: BuiltInThemeMode;
   themeTarget?: HTMLElement;
   themeAttribute?: string | null;

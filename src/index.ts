@@ -65,6 +65,7 @@ export type {
   SkyClockVariant,
   SkyLocation,
   SkySnapshot,
+  StorageKeyMap,
   SunPhase,
   SunTimesResult,
   ThemeChangeDetail,

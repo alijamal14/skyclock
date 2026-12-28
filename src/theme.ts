@@ -37,7 +37,11 @@ export function applyStoredTheme(options: ApplyStoredThemeOptions = {}): {
   mode: BuiltInThemeMode;
   resolved: ResolvedTheme;
 } {
-  const { keys, adapter } = createStorage(options.storagePrefix, options.storageKey);
+  const { keys, adapter } = createStorage(
+    options.storagePrefix,
+    options.storageKey,
+    options.storageKeys,
+  );
   const rawMode = keys ? adapter.get(keys.theme) : null;
   const valid: BuiltInThemeMode[] = ['system', 'light', 'dark', 'dynamic'];
   const mode: BuiltInThemeMode =

@@ -4,6 +4,13 @@ All notable changes to `skyclock` are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.0] - 2026-12-28
+
+### Added
+- Landscape depth gradients across distant, mid, and foreground hills, atmospheric horizon haze, soft ground shadow ellipses under cottages and trees, 3 distinct organic cloud shapes with subtle lower shading, and softer layered elevation shadows.
+- `storageKeys` option (`Partial<StorageKeyMap>`) on `mountSkyClock()` and `applyStoredTheme()` for overriding individual `localStorage` keys (`theme`, `daylight`, `tab`, `clockFormat`, `location`, `worldClocks`) during migrations.
+- `onClockFormatChange` callback, `skyclock:format` DOM event, and `getClockFormat()` / `setClockFormat(format)` methods on both the controller and `<sky-clock>` Web Component.
+
 ## [1.0.0] - 2026-12-27
 
 ### Added

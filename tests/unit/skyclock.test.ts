@@ -322,4 +322,55 @@ describe('mountSkyClock & <sky-clock>', () => {
     expect(arHost.querySelector<HTMLElement>('.sc-root')?.dir).toBe('rtl');
     arCtrl.destroy();
   });
+
+  it('supports storageKeys overrides, clock format sync hooks, and layered sky depth SVGs', () => {
+    localStorage.setItem('custom-theme-key', 'dark');
+    localStorage.setItem('custom-fmt-key', '24');
+
+    const host = document.createElement('div');
+    document.body.appendChild(host);
+    const formats: string[] = [];
+    const domEvents: string[] = [];
+    host.addEventListener('skyclock:format', (e) => {
+      domEvents.push((e as CustomEvent<{ format: string }>).detail.format);
+    });
+
+    const ctrl = mountSkyClock(host, {
+      storagePrefix: 'mig',
+      storageKeys: {
+        theme: 'custom-theme-key',
+        daylight: 'custom-dyn-key',
+        tab: 'custom-tab-key',
+        clockFormat: 'custom-fmt-key',
+      },
+      manageDocument: false,
+      onClockFormatChange: (fmt) => formats.push(fmt),
+    });
+
+    expect(ctrl.getMode()).toBe('dark');
+    expect(ctrl.getClockFormat()).toBe('24');
+
+    // Programmatic update does not notify host callback (avoids feedback loops)
+    ctrl.setClockFormat('12');
+    expect(ctrl.getClockFormat()).toBe('12');
+    expect(localStorage.getItem('custom-fmt-key')).toBe('12');
+    expect(formats).toEqual([]);
+
+    ctrl.open('sky');
+    const pop = document.querySelector<HTMLElement>('.sc-popover')!;
+    const svg = pop.querySelector<SVGSVGElement>('.sc-sky-svg')!;
+    expect(svg.querySelector('.sc-haze')).not.toBeNull();
+    expect(svg.querySelectorAll('linearGradient').length).toBeGreaterThanOrEqual(5); // sky + haze + 3 hills
+    const cloudPaths = new Set([...svg.querySelectorAll('.sc-cloud')].map((p) => p.getAttribute('d')));
+    expect(cloudPaths.size).toBe(3);
+
+    // User click toggles format and notifies both callback and DOM event
+    pop.querySelector<HTMLButtonElement>('[data-fmt="24"]')?.click();
+    expect(ctrl.getClockFormat()).toBe('24');
+    expect(localStorage.getItem('custom-fmt-key')).toBe('24');
+    expect(formats).toEqual(['24']);
+    expect(domEvents).toEqual(['24']);
+
+    ctrl.destroy();
+  });
 });

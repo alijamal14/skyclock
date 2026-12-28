@@ -103,6 +103,14 @@ export class SkyClockElement extends HTMLElement {
     this.controller?.setMode(mode, opts);
   }
 
+  getClockFormat(): ClockFormat | null {
+    return this.controller?.getClockFormat() ?? null;
+  }
+
+  setClockFormat(format: ClockFormat): void {
+    this.controller?.setClockFormat(format);
+  }
+
   open(tab?: SkyClockTab): void {
     this.controller?.open(tab);
   }
