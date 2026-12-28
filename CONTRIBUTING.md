@@ -29,3 +29,7 @@ npm run test:e2e
 - Preserve keyboard navigation, ARIA attributes, and `prefers-reduced-motion` behavior.
 - Avoid global DOM IDs or shared mutable state so multiple instances work on the same page.
 - Add unit tests in `tests/unit/` for logic changes and update `tests/e2e/` for UI changes.
+
+## Releasing
+
+Pushing a `vX.Y.Z` tag triggers `.github/workflows/release.yml`, which runs `typecheck`, unit tests, builds, `publint`, publishes to npm via OIDC Trusted Publishing on Node 24 with Sigstore provenance (no `NPM_TOKEN` secret required), and creates the GitHub Release.
