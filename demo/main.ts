@@ -1,6 +1,7 @@
 import '../src/i18n/locales';
 import { getLocalePack, type SkyClockController } from '../src/index';
 import { siteCopy } from './languages';
+import { browserLanguage, enhanceLanguage } from './language-picker';
 import { buildSkySceneSvg, paintSkySceneSvg } from '../src/scene';
 import { getSkySnapshot } from '../src/astronomy';
 import { getLocalTimeZone, inferLocationFromTimeZone } from '../src/cities';
@@ -30,7 +31,19 @@ const paintHero = () => {
   }), messages);
 };
 paintHero();
-window.setInterval(paintHero, 30000);
+let heroInView = true;
+if ('IntersectionObserver' in window) {
+  new IntersectionObserver(([entry]) => {
+    heroInView = !!entry?.isIntersecting;
+    if (heroInView && !document.hidden) paintHero();
+  }).observe(scene);
+}
+window.setInterval(() => {
+  if (heroInView && !document.hidden) paintHero();
+}, 30_000);
+document.addEventListener('visibilitychange', () => {
+  if (heroInView && !document.hidden) paintHero();
+});
 scene.onclick = e => { e.stopPropagation(); heroClock?.open('sky'); };
 
 const heroClock = document.getElementById('hero-clock') as SkyClockElement | null;
@@ -135,6 +148,10 @@ interface PlaygroundState {
   worldMap: boolean;
   follow: boolean;
   allowGeolocation: boolean;
+  calendar: boolean;
+  planner: boolean;
+  weather: boolean;
+  save: boolean;
   codeFormat: CodeFormat;
 }
 
@@ -151,6 +168,10 @@ const DEFAULT_PG_STATE: PlaygroundState = {
   worldMap: true,
   follow: false,
   allowGeolocation: true,
+  calendar: true,
+  planner: true,
+  weather: true,
+  save: true,
   codeFormat: 'html',
 };
 
@@ -162,7 +183,13 @@ const pgGlassGroup = document.getElementById('pg-glass-tints-group');
 const pgAccentGroup = document.getElementById('pg-default-accents-group');
 const pgTintLabel = document.getElementById('pg-tint-label');
 const pgAccentLabel = document.getElementById('pg-accent-label');
-const pgLocaleSelect = document.getElementById('pg-locale') as HTMLSelectElement | null;
+const pgLocaleSelect = document.querySelector<HTMLSelectElement>('#pg-locale')!;
+const language = document.querySelector<HTMLSelectElement>('#site-language')!;
+const syncSiteLanguage = enhanceLanguage(language);
+const syncWidgetLanguage = enhanceLanguage(pgLocaleSelect);
+const languageKey = 'skyclock-demo:site-language';
+let siteLanguage: SkyClockLocaleCode = 'en';
+const extraOptions = ['calendar', 'planner', 'weather', 'save'] as const;
 const pgCodeOut = document.getElementById('pg-code-out');
 const pgCopyBtn = document.getElementById('pg-copy');
 const pgCopyStatus = document.getElementById('pg-copy-status');
@@ -206,6 +233,10 @@ function buildSnippet(): string {
     } else if (!state.worldMap) {
       attrs.push('world-map="false"');
     }
+    if (state.calendar) attrs.push('calendar');
+    if (state.planner) attrs.push('planner');
+    if (state.weather) attrs.push('weather="open-meteo"');
+    if (!state.save) attrs.push('storage-prefix="none"');
     if (!state.allowGeolocation) attrs.push('allow-geolocation="false"');
 
     const attrStr = attrs.length ? ` ${attrs.join(' ')}` : '';
@@ -252,6 +283,10 @@ function buildSnippet(): string {
   } else if (!state.worldMap) {
     lines.push('  worldMap: false,');
   }
+  if (state.calendar) lines.push('  calendar: true,');
+  if (state.planner) lines.push('  planner: true,');
+  if (state.weather) lines.push("  weather: 'open-meteo',");
+  if (!state.save) lines.push('  storagePrefix: null,');
   if (!state.allowGeolocation) lines.push('  allowGeolocation: false,');
   if (state.follow) {
     lines.push(
@@ -276,7 +311,15 @@ function syncPlaygroundUI(remountClock = true): void {
   setPressedGroup('[data-pg-align]', 'pgAlign', state.align);
   setPressedGroup('[data-pg-loc]', 'pgLoc', state.locationKey);
   setPressedGroup('[data-pg-code]', 'pgCode', state.codeFormat);
-  if (pgLocaleSelect) pgLocaleSelect.value = state.locale;
+  syncWidgetLanguage(siteLanguage, state.locale);
+  for (const feature of extraOptions) {
+    document.querySelector<HTMLInputElement>('#pg-' + feature)!.checked = state[feature];
+  }
+  for (const tab of ['calendar', 'weather'] as const) {
+    document.querySelector<HTMLButtonElement>('#pg-open-' + tab)!.disabled = !state[tab];
+    document.querySelector<HTMLButtonElement>('#open-' + tab + '-btn')!.disabled = !state[tab];
+  }
+  document.querySelector<HTMLElement>('#pg-weather-terms')!.hidden = !state.weather;
 
   if (pgGlassGroup) pgGlassGroup.hidden = state.variant !== 'glass';
   if (pgAccentGroup) pgAccentGroup.hidden = state.variant !== 'default';
@@ -303,36 +346,33 @@ function syncPlaygroundUI(remountClock = true): void {
 
   if (remountClock && pgClock) {
     const accentClass = state.variant === 'default' && state.accent !== 'blue' ? `demo-accent-${state.accent}` : null;
-    pgClock.setAttribute('variant', state.variant);
-    if (state.variant === 'glass') {
-      pgClock.setAttribute('tint', state.tint);
-    } else {
-      pgClock.removeAttribute('tint');
-    }
-    if (accentClass) {
-      pgClock.setAttribute('surface-class', accentClass);
-    } else {
-      pgClock.removeAttribute('surface-class');
-    }
-    pgClock.setAttribute('clock-format', state.clockFormat);
-    pgClock.setAttribute('align', state.align);
-    pgClock.setAttribute('locale', state.locale);
-    pgClock.setAttribute('world-clock', String(state.worldClock));
-    pgClock.setAttribute('world-map', String(state.worldMap));
-    pgClock.setAttribute('allow-geolocation', String(state.allowGeolocation));
+    const previewMessages = getLocalePack(state.locale)!.messages;
+    const previewWords = siteCopy[state.locale];
     const locPreset = state.locationKey !== 'local' ? LOCATION_PRESETS[state.locationKey] : null;
-    const nextOptions: Partial<SkyClockOptions> = {};
-    if (locPreset) nextOptions.location = { ...locPreset, name: messages.places?.[locPreset.name] ?? locPreset.name };
+    // One update avoids repeated remounts, timers and background requests.
+    const nextOptions: Partial<SkyClockOptions> = {
+      variant: state.variant, tint: state.tint, className: accentClass ?? undefined,
+      align: state.align, locale: state.locale, defaultClockFormat: state.clockFormat,
+      worldClock: state.worldClock, worldMap: state.worldMap,
+      allowGeolocation: state.allowGeolocation,
+      calendar: state.calendar, planner: state.planner,
+      weather: state.weather ? 'open-meteo' : undefined,
+      storagePrefix: state.save ? 'skyclock-demo' : null,
+    };
+    if (locPreset) {
+      nextOptions.location = { ...locPreset, name: previewMessages.places?.[locPreset.name] ?? locPreset.name };
+    }
     if (state.follow) {
       nextOptions.follow = {
-        label: words.workspace,
-        hint: messages.modeAutoHint,
+        label: previewWords.workspace,
+        hint: previewMessages.modeAutoHint,
         icon: 'branch',
         resolve: () => (document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light'),
-        note: () => words.follow,
+        note: () => previewWords.follow,
       };
     }
     pgClock.options = nextOptions;
+    if (pgClock.getClockFormat() !== state.clockFormat) pgClock.setClockFormat(state.clockFormat);
     if (state.variant === 'glass' && (state.tint === 'auto' || state.tint === 'clear')) {
       const mode = document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
       pgClock.setMode(mode);
@@ -396,15 +436,12 @@ document.querySelectorAll<HTMLButtonElement>('[data-pg-loc]').forEach((btn) => {
   });
 });
 
-const language = document.querySelector<HTMLSelectElement>('#site-language')!;
-for (const option of Array.from(pgLocaleSelect!.options)) {
-  option.text = getLocalePack(option.value)!.nativeName;
-  language.add(new Option(option.text, option.value));
-}
-function setPlaygroundLocale(code: SkyClockLocaleCode) {
+function setSiteLanguage() {
+  const code = getLocalePack(language.value)?.code ?? browserLanguage();
   const pack = getLocalePack(code)!;
-  state.locale = code;
-  language.value = code;
+  siteLanguage = code;
+  state.locale = getLocalePack(pgLocaleSelect.value)?.code ?? code;
+  syncSiteLanguage(code, code);
   words = siteCopy[code];
   messages = pack.messages;
   document.documentElement.lang = code;
@@ -425,14 +462,19 @@ function setPlaygroundLocale(code: SkyClockLocaleCode) {
   set('.lead', w.intro);
   set('#open-sky-btn, #pg-open-sky', m.tabSky);
   set('#open-world-btn, #pg-open-world', m.tabWorld);
+  set('#open-calendar-btn, #pg-open-calendar', w.calendar);
+  set('#open-weather-btn, #pg-open-weather', w.weather);
+  set('#pg-preview-link', w.previewBuild);
+  set('#pg-weather-terms', w.terms);
   set('.section-head h2', w.demo, w.styles, w.start);
   set('.section-head p', w.tryIt, w.preview, w.install);
-  set('.ctrl-group h3',w.style,w.tint,w.accent,w.backdrop,w.align,w.language,m.skyLocation!,w.options);
+  set('.ctrl-group h3',w.style,w.tint,w.accent,w.backdrop,w.align,w.widgetLanguage,m.skyLocation!,w.options);
   set('[data-pg-variant="default"]', w.adaptive);
   set('[data-pg-backdrop]', m.automatic!,w.aurora,m.sunset,w.mesh,m.daylight);
   set('[data-pg-align]',m.automatic!,w.left,w.right);
   set('[data-pg-loc]',m.here,...Object.values(LOCATION_PRESETS).map(v=>m.places?.[v.name] ?? v.name));
-  set('.toggle-grid span',m.tabWorld,m.ariaWorldMap,w.workspace,m.useMyLocation);
+  set('.toggle-grid span',m.tabWorld,m.ariaWorldMap,w.workspace,m.useMyLocation,
+    w.calendar,w.planner,w.weather,w.saveLocal);
   set('#pg-reset',w.reset);
   set('#pg-copy',w.copy);
   set('.card h3',w.adaptive,'Liquid Glass',w.workspace,w.sky);
@@ -442,7 +484,6 @@ function setPlaygroundLocale(code: SkyClockLocaleCode) {
   document.querySelectorAll('.status-strip > span').forEach((el,i) => {
     el.firstChild!.textContent = (i ? w.theme : w.style) + ' · ';
   });
-  for (const sel of [language, pgLocaleSelect!]) sel.setAttribute('aria-label',w.language);
   document.querySelector('.nav')!.setAttribute('aria-label','SkyClock');
   document.querySelectorAll('.ctrl-group [role=group],.card [role=group]').forEach(group=>{
     const label = group.closest('.ctrl-group,.card')?.querySelector('h3')?.textContent;
@@ -454,16 +495,48 @@ function setPlaygroundLocale(code: SkyClockLocaleCode) {
   });
   scene.setAttribute('aria-label',m.tabSky);
   paintHero();
-  document.querySelectorAll('sky-clock').forEach(el=>el.setAttribute('locale',code));
+  document.querySelectorAll('sky-clock:not(#playground-clock)').forEach(el=>el.setAttribute('locale',code));
   localizeFollow(code);
   updateStatus(heroClock?.getMode(),heroClock?.getResolvedTheme());
   syncPlaygroundUI(true);
 }
-language.onchange = () => setPlaygroundLocale(language.value as SkyClockLocaleCode);
-
-pgLocaleSelect?.addEventListener('change', () => {
-  void setPlaygroundLocale(pgLocaleSelect.value as SkyClockLocaleCode);
+language.onchange = () => {
+  try {
+    if (language.value === 'auto') localStorage.removeItem(languageKey);
+    else localStorage.setItem(languageKey, language.value);
+  } catch { /* The chosen language still works when storage is blocked. */ }
+  setSiteLanguage();
+};
+window.addEventListener('languagechange', () => {
+  if (language.value === 'auto') setSiteLanguage();
 });
+pgLocaleSelect.onchange = () => {
+  state.locale = getLocalePack(pgLocaleSelect.value)?.code ?? siteLanguage;
+  syncPlaygroundUI();
+};
+
+for (const feature of extraOptions) {
+  const control = document.querySelector<HTMLInputElement>('#pg-' + feature)!;
+  control.onchange = () => {
+    state[feature] = control.checked;
+    if (feature === 'calendar' && !state.calendar) state.planner = false;
+    if (feature === 'planner' && state.planner) state.calendar = true;
+    syncPlaygroundUI();
+  };
+}
+
+for (const tab of ['calendar', 'weather'] as const) {
+  const quick = document.querySelector<HTMLButtonElement>('#open-' + tab + '-btn')!;
+  const preview = document.querySelector<HTMLButtonElement>('#pg-open-' + tab)!;
+  for (const button of [quick, preview]) {
+    button.onclick = e => {
+      e.stopPropagation();
+      if (!state[tab]) return;
+      if (button === quick) pgStage?.scrollIntoView({ block: 'center', behavior: 'instant' });
+      pgClock?.open(tab);
+    };
+  }
+}
 
 pgWorldClockInput?.addEventListener('change', () => {
   state.worldClock = pgWorldClockInput.checked;
@@ -496,7 +569,8 @@ pgOpenWorldBtn?.addEventListener('click', (e) => {
 });
 
 document.getElementById('pg-reset')?.addEventListener('click', () => {
-  Object.assign(state, DEFAULT_PG_STATE, { locale: state.locale });
+  pgLocaleSelect.value = 'auto';
+  Object.assign(state, DEFAULT_PG_STATE, { locale: siteLanguage });
   syncPlaygroundUI(true);
 });
 
@@ -517,7 +591,11 @@ pgCopyBtn?.addEventListener('click', async () => {
   }, 1800);
 });
 
-setPlaygroundLocale(getLocalePack(navigator.language)?.code ?? 'en');
+try {
+  const saved = getLocalePack(localStorage.getItem(languageKey) ?? '');
+  if (saved) language.value = saved.code;
+} catch { /* Use the browser preference. */ }
+setSiteLanguage();
 
 function syncAdaptiveGlassPreviews(resolved?: string | null): void {
   const mode = resolved === 'dark' || resolved === 'light'

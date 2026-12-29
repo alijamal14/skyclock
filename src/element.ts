@@ -39,6 +39,7 @@ const ElementBase = typeof HTMLElement === 'undefined' ? (class {} as typeof HTM
  * - `manage-document="true | false"`
  * - `allow-geolocation="true | false"`
  * - `world-clock="true | false"`
+ * - `calendar`, `planner`, `planner-key="..."`, `weather="open-meteo"`
  * - `world-map="true | false"`
  * - `locale="en | ur | ar | es | fr | de | pt | zh | ja | hi | tr | bn"`
  * - `dir="ltr | rtl | auto"`
@@ -58,6 +59,10 @@ export class SkyClockElement extends ElementBase {
     'allow-geolocation',
     'world-clock',
     'world-map',
+    'calendar',
+    'planner',
+    'planner-key',
+    'weather',
     'locale',
     'dir',
     'default-cities',
@@ -167,6 +172,10 @@ export class SkyClockElement extends ElementBase {
       allowGeolocation: parseBoolAttr(this, 'allow-geolocation', true),
       worldClock: parseBoolAttr(this, 'world-clock', true),
       worldMap: parseBoolAttr(this, 'world-map', true),
+      calendar: parseBoolAttr(this, 'calendar', false),
+      planner: parseBoolAttr(this, 'planner', false),
+      plannerKey: this.getAttribute('planner-key') || undefined,
+      weather: this.getAttribute('weather') === 'open-meteo' ? 'open-meteo' : false,
       ...this.customOptions,
     };
   }

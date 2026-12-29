@@ -19,11 +19,13 @@ export type SkyClockGlassTint =
   | 'rose';
 export type SkyClockAlign = 'auto' | 'left' | 'right';
 export type ClockFormat = '12' | '24';
-export type SkyClockTab = 'sky' | 'world';
+export type SkyClockTab = 'sky' | 'world' | 'calendar' | 'weather';
 export type SunPhase = 'day' | 'tw' | 'night' | 'na';
 export type PolarDayState = 'normal' | 'midnight-sun' | 'polar-night';
 
 export type IconName =
+  | 'calendar'
+  | 'weather'
   | 'sun'
   | 'moon'
   | 'sunrise'
@@ -173,6 +175,14 @@ export interface SkyClockOptions {
    * Enable the Natural Earth day/night SVG map inside the World Clock tab (default: `true`).
    */
   worldMap?: boolean;
+  /** Enable the monthly daylight calendar. Defaults to false. */
+  calendar?: boolean;
+  /** Enable local events and reminders. Also enables Calendar. */
+  planner?: boolean;
+  /** Optional event storage namespace. storagePrefix: null always wins. */
+  plannerKey?: string;
+  /** Host-supplied data or a consent-gated provider. Off by default. */
+  weather?: import('./weather').WeatherSource | false;
   /**
    * Default 12h or 24h clock format when none is stored (default: `'12'`).
    */

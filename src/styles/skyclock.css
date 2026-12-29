@@ -1,3 +1,6 @@
+@import './calendar.css';
+@import './weather.css';
+
 /*
  * SkyClock: sky theme switcher and day/night world clock.
  * Scoped design tokens (--sc-*), adaptive Light/Dark themes, and Liquid Glass variant.
@@ -2655,6 +2658,26 @@ sky-clock {
 .sc-popover .sc-tabs { gap: 5px; margin-bottom: 12px; flex-wrap: wrap; }
 .sc-popover .sc-count { display: none; }
 .sc-popover .sc-tl { max-width: calc(100% - 40px); }
+.sc-popover .sc-tl-wide {
+  flex: 1;
+  border-radius: 15px;
+  max-width: calc(100% - 36px);
+}
+.sc-popover .sc-tl-wide .sc-tab {
+  flex: 1 1 0;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+  padding: 6px 2px;
+  font-size: 11.5px;
+  overflow-wrap: anywhere;
+  border-radius: 11px;
+}
+.sc-popover .sc-tl-wide .sc-tab svg { display: block; width: 16px; height: 16px; }
+.sc-popover .sc-tl-wide .sc-pill { border-radius: 11px; }
+.sc-popover .sc-panel[aria-busy=true] { min-height: 120px; }
+.sc-popover .sc-wm-shh { flex-wrap: wrap; gap: 6px; }
+.sc-popover .sc-wm-shv { overflow-wrap: anywhere; }
 .sc-popover .sc-tab { min-width: 0; white-space: normal; line-height: 1.25; height: auto; min-height: 32px; }
 .sc-popover .sc-close, .sc-popover .sc-disclose, .sc-location button {
   display: flex;

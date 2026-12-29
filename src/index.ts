@@ -1,5 +1,7 @@
 import './styles/skyclock.css';
 
+export type { WeatherSource, WeatherProvider, WeatherForecast } from './weather';
+
 export { mountSkyClock } from './skyclock';
 export { SkyClockElement, defineSkyClock } from './element';
 export { applyStoredTheme, applyThemeToElement, getSystemTheme } from './theme';

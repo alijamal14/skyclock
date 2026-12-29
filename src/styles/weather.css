@@ -1,0 +1,149 @@
+/* Weather panels share the widget's contrast, glass and focus tokens. */
+.sc-wx {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.sc-wx button {
+  color: var(--sc-text);
+  background: var(--sc-surface-2);
+  border: 1px solid var(--sc-border-strong);
+  border-radius: 12px;
+  font: inherit;
+  cursor: pointer;
+  min-height: 34px;
+  min-width: 40px;
+  padding: 5px 10px;
+}
+
+.sc-wx button:hover { background: var(--sc-surface-3); }
+.sc-wx :is(button, a, [tabindex]):focus-visible { outline: 2px solid var(--sc-primary); outline-offset: 2px; }
+.sc-wx :is(small, a) { color: var(--sc-text-2); font-size: 12px; }
+.sc-wx [role=status] { padding: 9px; background: var(--sc-surface-2); border-radius: 10px; }
+
+.sc-wx-intro, .sc-wx-card {
+  background: radial-gradient(ellipse at top left, var(--sc-primary-soft), transparent 75%), var(--sc-surface-2);
+  border-radius: 16px;
+  padding: 15px;
+}
+
+.sc-wx-intro { text-align: center; padding-block: 26px; }
+.sc-wx-intro strong { font-size: 20px; }
+.sc-wx-intro p { line-height: 1.55; margin: 7px auto 17px; max-width: 34ch; }
+.sc-wx-intro button { background: var(--sc-text); color: var(--sc-bg); min-height: 42px; padding-inline: 18px; }
+.sc-wx-intro button:hover { background: var(--sc-text-2); color: var(--sc-bg); }
+
+.sc-wx-icon { display: block; width: 27px; height: 27px; margin: auto; filter: drop-shadow(0 2px 2px #0b29561c); }
+.sc-wx-intro .sc-wx-icon { width: 62px; height: 62px; }
+.sc-wx-now { display: flex; gap: 9px; align-items: center; }
+.sc-wx-now .sc-wx-icon { width: 53px; height: 53px; flex: none; }
+.sc-wx-now strong { font-size: 34px; font-weight: 600; line-height: 1; letter-spacing: -.04em; flex-shrink: 0; }
+.sc-wx-now span { flex: 1; font-size: 16px; font-weight: 650; }
+.sc-wx-now small { display: block; font-weight: 450; }
+.sc-wx-metrics { display: flex; justify-content: space-between; gap: 8px; margin-top: 10px; }
+.sc-wx-metrics span { font-size: 12px; color: var(--sc-text-2); }
+.sc-wx-metrics b { display: block; font-weight: 600; font-size: 13px; color: var(--sc-text); }
+
+.sc-wx-hours {
+  display: flex;
+  overflow-x: auto;
+  gap: 4px;
+  scrollbar-width: thin;
+  padding-bottom: 4px;
+  scroll-snap-type: x proximity;
+}
+
+.sc-wx-hours span {
+  flex: none;
+  display: grid;
+  gap: 4px;
+  font-size: 11px;
+  text-align: center;
+  background: var(--sc-surface-2);
+  border-radius: 12px;
+  min-width: 60px;
+  padding: 8px 6px;
+  scroll-snap-align: start;
+}
+
+.sc-wx-hours b { font-size: 14px; }
+.sc-wx-hours small { font-size: 11px; color: var(--sc-text); }
+.sc-wx-days > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 30px 3em minmax(32px, 1.4fr) 3em;
+  align-items: center;
+  gap: 5px;
+  min-height: 34px;
+  border-block-end: 1px solid var(--sc-border);
+}
+
+.sc-wx-days :is(b, bdi) { text-align: center; }
+.sc-wx-range { position: relative; height: 6px; border-radius: 6px; background: var(--sc-border); }
+.sc-wx-range:dir(rtl) { transform: scaleX(-1); }
+.sc-wx-range i {
+  position: absolute;
+  height: 100%;
+  min-width: 3px;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #5aa9e1, #fac352 75%, #ee9258);
+}
+
+.sc-wx-footer { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.sc-wx-footer > :first-child { margin-inline-end: auto; }
+
+@media (max-width: 380px) {
+  .sc-wx-card { padding: 10px; }
+  .sc-wx-now { gap: 6px; }
+  .sc-wx-now .sc-wx-icon { width: 35px; height: 35px; }
+  .sc-wx-now strong { font-size: 26px; }
+  .sc-wx-now span { font-size: 14px; }
+  .sc-wx-days > div { font-size: 12px; gap: 3px; }
+}
+
+/* Atmospheric overlays use the sky's bounds, keeping all controls and the solar path intact. */
+.sc-stage[data-clouds=clear] .sc-clouds { opacity: .12; }
+.sc-stage[data-clouds=cloudy] .sc-sky-svg,
+.sc-stage[data-clouds=rain] .sc-sky-svg,
+.sc-stage[data-clouds=storm] .sc-sky-svg { filter: saturate(.62); }
+.sc-wx-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  background: linear-gradient(#49597870, #8092ad25 75%);
+}
+.sc-stage[data-clouds=fog] .sc-wx-layer {
+  background: linear-gradient(transparent 15%, #c0d2dc9e 52%, #c0d2dc26 84%);
+}
+.sc-stage[data-clouds=storm] .sc-wx-layer {
+  background: linear-gradient(#192c52ae, #142e504d);
+}
+.sc-stage[data-clouds=snow] .sc-wx-layer {
+  background: linear-gradient(#829dc56e, #eeffff1a 50%, #ddf2ff7a);
+}
+.sc-wx-layer i {
+  position: absolute;
+  background: #eff9ffaf;
+  width: 1px;
+  height: 9px;
+  border-radius: 50%;
+}
+.sc-stage[data-clouds=snow] .sc-wx-layer i { width: 3px; height: 3px; background: #fffe; }
+@media (prefers-reduced-motion: no-preference) {
+  .sc-wx-layer i { animation: scRain linear infinite; }
+  .sc-stage[data-clouds=snow] .sc-wx-layer i { animation-name: scSnow; }
+}
+@keyframes scRain {
+  from { transform: translate(28px,-100cqw) rotate(8deg); }
+  to { transform: translate(-28px,100cqw) rotate(8deg); }
+}
+@keyframes scSnow {
+  0% { transform: translate(0,-52cqw); }
+  50% { transform: translate(14px,0); }
+  100% { transform: translate(-10px,52cqw); }
+}

@@ -6,7 +6,7 @@
     <title>SkyClock | Sky Theme Switcher &amp; World Clock</title>
     <meta
       name="description"
-      content="Sky-based theme switcher (System, Light, Dark, Dynamic sunrise/sunset) and day/night world clock. Vanilla JS and Web Component."
+      content="A sky-based theme switcher and world clock with an optional calendar, personal planner and weather forecasts. Vanilla JS and Web Component."
     />
     <link
       rel="icon"
@@ -51,7 +51,7 @@
           <a href="https://www.npmjs.com/package/skyclock" target="_blank" rel="noreferrer">npm</a>
         </nav>
         <div class="topbar-right">
-          <select id="site-language" aria-label="Language"></select>
+          <div class="lang-picker site-picker"><select id="site-language" aria-label="Language"><option>English</option></select></div>
           <sky-clock id="hero-clock" align="right"></sky-clock>
         </div>
       </div>
@@ -62,11 +62,12 @@
         <div class="hero-copy">
           <span class="pill">SkyClock · JavaScript · MIT</span>
           <h1>A theme that follows the sun</h1>
-          <p class="lead">Follow sunrise and sunset, preview the sky and compare time across cities. Everything runs in your browser.</p>
+          <p class="lead">Follow sunrise and sunset, compare city times and plan ahead with a calendar and optional forecasts.</p>
           <div class="hero-actions">
             <button type="button" class="btn-primary" id="open-sky-btn">Sky &amp; theme</button>
             <button type="button" class="btn-secondary" id="open-world-btn">World clock</button>
-            <code class="install-pill">npm install skyclock</code>
+            <button type="button" class="btn-secondary" id="open-calendar-btn">Calendar</button>
+            <button type="button" class="btn-secondary" id="open-weather-btn">Weather</button>
           </div>
           <div class="status-strip" aria-live="polite">
             <span>Style · <b id="stat-mode">System</b></span>
@@ -173,21 +174,10 @@
             </div>
 
             <div class="ctrl-group">
-              <h3>Language (12 locales, RTL for Urdu &amp; Arabic)</h3>
-              <select id="pg-locale" class="pg-select" aria-label="Widget language">
-                <option value="en" selected>English (en)</option>
-                <option value="ur">اردو - Urdu (ur, RTL)</option>
-                <option value="ar">العربية - Arabic (ar, RTL)</option>
-                <option value="es">Español - Spanish (es)</option>
-                <option value="fr">Français - French (fr)</option>
-                <option value="de">Deutsch - German (de)</option>
-                <option value="pt">Português - Portuguese (pt)</option>
-                <option value="zh">简体中文 - Chinese (zh)</option>
-                <option value="ja">日本語 - Japanese (ja)</option>
-                <option value="hi">हिन्दी - Hindi (hi)</option>
-                <option value="tr">Türkçe - Turkish (tr)</option>
-                <option value="bn">বাংলা - Bengali (bn)</option>
-              </select>
+              <h3>Widget language</h3>
+              <div class="lang-picker">
+                <select id="pg-locale" class="pg-select" aria-label="Widget language"><option>Follow website</option></select>
+              </div>
             </div>
 
             <div class="ctrl-group">
@@ -220,6 +210,22 @@
                   <input type="checkbox" id="pg-geo" checked />
                   <span>Geolocation button</span>
                 </label>
+                <label class="toggle-pill">
+                  <input type="checkbox" id="pg-calendar" checked />
+                  <span>Calendar</span>
+                </label>
+                <label class="toggle-pill">
+                  <input type="checkbox" id="pg-planner" checked />
+                  <span>Planner</span>
+                </label>
+                <label class="toggle-pill">
+                  <input type="checkbox" id="pg-weather" checked />
+                  <span>Weather</span>
+                </label>
+                <label class="toggle-pill">
+                  <input type="checkbox" id="pg-save" checked />
+                  <span>Save in browser</span>
+                </label>
               </div>
             </div>
           </div>
@@ -231,7 +237,7 @@
                   id="playground-clock"
                   variant="glass"
                   tint="auto"
-                  storage-prefix="none"
+                  storage-prefix="skyclock-demo"
                   manage-document="false"
                   default-cities="london-europe-london,new-york-america-new-york,tokyo-asia-tokyo"
                 ></sky-clock>
@@ -239,6 +245,8 @@
               <div class="preview-actions">
                 <button type="button" class="stage-btn" id="pg-open-sky">Sky &amp; theme</button>
                 <button type="button" class="stage-btn" id="pg-open-world">World clock</button>
+                <button type="button" class="stage-btn" id="pg-open-calendar">Calendar</button>
+                <button type="button" class="stage-btn" id="pg-open-weather">Weather</button>
                 <button type="button" class="stage-btn" id="pg-reset">Reset</button>
               </div>
             </div>
@@ -252,6 +260,10 @@
                 <button type="button" class="copy-btn" id="pg-copy">Copy</button>
               </div>
               <pre><code id="pg-code-out"></code></pre>
+              <div class="snippet-notes">
+                <a id="pg-preview-link" href="https://github.com/alijamal14/skyclock#readme" target="_blank" rel="noreferrer">Preview build on GitHub</a>
+                <a id="pg-weather-terms" href="https://open-meteo.com/en/pricing" target="_blank" rel="noreferrer">Open-Meteo terms</a>
+              </div>
               <span class="sc-sr-only" id="pg-copy-status" aria-live="polite"></span>
             </div>
           </div>
@@ -377,6 +389,7 @@
         </div>
 
         <div class="code-grid">
+          <div><code class="install-pill" dir="ltr">npm install skyclock</code></div>
           <div class="code-card">
             <h3>1. Web Component (HTML / Astro / Razor / React / Vue / Svelte)</h3>
             <pre><code>import 'skyclock/style.css';

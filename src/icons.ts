@@ -1,6 +1,8 @@
 import type { IconName } from './types';
 
 const ICON_PATHS: Record<IconName, string> = {
+  calendar: '<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18m-14 4h2m3 0h2m-7 3h2"/>',
+  weather: '<circle cx="15" cy="9" r="4"/><path d="M15 2v1m6 6h1m-2-5-1 1M9 4l1 1M6 20a4 4 0 0 1-1-7.9 6 6 0 0 1 11.5 1A3.5 3.5 0 1 1 17 20Z"/>',
   sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>',
   moon: '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9z"/>',
   sunrise:

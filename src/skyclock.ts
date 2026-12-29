@@ -22,6 +22,7 @@ import {
   searchCities,
 } from './cities';
 import { fmtMsg, formatCompactDuration, normalizeBaseLocale, onPackRegistered, resolveLocaleConfig } from './i18n';
+import { features } from './features';
 import { escHtml, iconSvg } from './icons';
 import { rollText } from './odometer';
 import { buildScrubberGradient, buildSkySceneSvg, paintSkySceneSvg } from './scene';
@@ -82,7 +83,7 @@ const PHASE_ICON: Record<SunPhase, IconName> = {
 };
 
 const FOCUSABLE_SELECTOR =
-  'button:not([disabled]):not([hidden]), input:not([disabled]):not([hidden]), [href], [tabindex]:not([tabindex="-1"])';
+  'button:not([disabled]):not([hidden]), input:not([disabled]):not([hidden]), select:not([disabled]), textarea:not([disabled]), [href], [tabindex]:not([tabindex="-1"])';
 
 function getFocusableElements(container: HTMLElement): HTMLElement[] {
   return [...container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)].filter((el) => {
@@ -273,6 +274,23 @@ export function mountSkyClock(
     window.clearTimeout(noticeTimer);
     noticeTimer = window.setTimeout(() => statusEl.replaceChildren(), 4500);
   }
+
+  let activeTab: SkyClockTab = 'sky';
+  const extras = features(options, {
+    host, signal,
+    locale: () => activeLocale,
+    location: getLocation,
+    use12h: () => use12h,
+    notify: text => notify(escHtml(text), text),
+    preview: date => openPopover('sky', date),
+    changed() {
+      const stage = isOpen && popover.querySelector<HTMLElement>('.sc-stage');
+      if (stage) extras.decorate(stage, previewDate ?? new Date());
+    },
+  });
+  const hasTabs = extras.tabs.length > 1;
+  const hasCalendar = extras.tabs.includes('calendar');
+  const expanded = hasCalendar || extras.tabs.includes('weather');
 
   function automaticLocation(): SkyLocation {
     const loc = inferLocationFromTimeZone(localTz);
@@ -469,7 +487,7 @@ export function mountSkyClock(
   }
 
   function getWorldTime(): Date {
-    return new Date(Date.now() + worldShift * 6e4);
+    return new Date((hasCalendar && previewDate ? +previewDate : Date.now()) + worldShift * 6e4);
   }
 
   function getCitySunPhase(city: CityEntry, date: Date): SunPhase {
@@ -509,6 +527,8 @@ export function mountSkyClock(
       placedAbove = true;
     }
 
+    // The trigger may have scrolled off screen while the dialog was open.
+    top = Math.max(pad, Math.min(top, vh - fh - pad));
     floating.style.left = `${Math.round(left)}px`;
     floating.style.top = `${Math.round(top)}px`;
     floating.style.right = 'auto';
@@ -517,7 +537,15 @@ export function mountSkyClock(
     const arrowX = Math.max(18, Math.min(fw - 18, btnCenterX - left));
     floating.style.setProperty('--sc-ax', `${Math.round(arrowX)}px`);
     if (isTooltip) floating.classList.toggle('sc-above', placedAbove);
-    else floating.style.setProperty('--sc-ay', placedAbove ? '100%' : '0%');
+    else {
+      floating.style.setProperty('--sc-ay', placedAbove ? '100%' : '0%');
+      const current = floating.querySelector<HTMLElement>('.sc-tab[aria-selected=true]');
+      const pill = floating.querySelector<HTMLElement>('.sc-pill');
+      if (current && pill) {
+        pill.style.width = `${current.offsetWidth}px`;
+        pill.style.transform = `translateX(${current.offsetLeft}px)`;
+      }
+    }
   }
 
   /* ---- Header Button ---- */
@@ -976,8 +1004,12 @@ export function mountSkyClock(
       lab.innerHTML = m
         ? `${m > 0 ? '+' : '−'}${escHtml(dur)} <span>· ${escHtml(k.t)}${k.ap ? ` ${k.ap}` : ''} ${escHtml(msg.here.toLowerCase())}</span>`
         : escHtml(msg.now);
-      nowBtn.hidden = !m;
-      rng.setAttribute('aria-valuetext', m ? lab.textContent || '' : msg.now);
+      if (hasCalendar && previewDate) {
+        const date = getWorldTime().toLocaleDateString(activeLocale, { day: 'numeric', month: 'short', year: 'numeric' });
+        lab.textContent = [msg.preview, date, k.t, k.ap, msg.here].filter(Boolean).join(' ');
+      }
+      nowBtn.hidden = !m && !(hasCalendar && previewDate);
+      rng.setAttribute('aria-valuetext', lab.textContent || msg.now);
     };
 
     rng.addEventListener('input', () => {
@@ -994,6 +1026,10 @@ export function mountSkyClock(
     });
 
     nowBtn.addEventListener('click', () => {
+      if (hasCalendar && previewDate) {
+        openPopover('world');
+        return;
+      }
       worldShift = 0;
       rng.value = '0';
       showShift();
@@ -1082,8 +1118,8 @@ export function mountSkyClock(
       <small>${escHtml(origin || '')} · ${escHtml(msg.noteLocalCalc)}</small></div>`;
   }
 
-  function buildPopoverHtml(initialTab: SkyClockTab): string {
-    const now = new Date();
+  function buildPopoverHtml(tab: SkyClockTab): string {
+    const now = previewDate ?? new Date();
     const snap = getSnapshot(now);
     const tz = cachedTzInfo ?? (cachedTzInfo = getTimeZoneInfo(now, localTz, activeLocale));
     const t = snap.times;
@@ -1119,15 +1155,17 @@ export function mountSkyClock(
 
     const moonIco = `<svg class="sc-moonico" viewBox="-8 -8 16 16" aria-hidden="true"><circle r="6.5"/><path d="${buildMoonLitPath(6.5, snap.frac)}" transform="rotate(${snap.phase < 0.5 ? 0 : 180})"/></svg>`;
 
-    const tab: SkyClockTab = enableWorldClock && initialTab === 'world' ? 'world' : 'sky';
-    const tabBtn = (k: SkyClockTab, icon: IconName, label: string, extra = '') =>
-      `<button type="button" role="tab" class="sc-tab" id="${uid}-t-${k}" aria-controls="${uid}-p-${k}" aria-selected="${tab === k}" tabindex="${tab === k ? 0 : -1}" data-sktab="${k}">${iconSvg(icon)}${escHtml(label)}${extra}</button>`;
+    const names = expanded ? extras.names() : { ...extras.names(), sky: msg.tabSky, world: msg.tabWorld };
+    const tabIcons: Record<SkyClockTab, IconName> = { sky: 'sun', world: 'globe', calendar: 'calendar', weather: 'weather' };
+    const tabBtn = (k: SkyClockTab) =>
+      `<button type="button" role="tab" class="sc-tab" id="${uid}-t-${k}" aria-controls="${uid}-p-${k}" aria-selected="${tab === k}" tabindex="${tab === k ? 0 : -1}" data-sktab="${k}">${iconSvg(tabIcons[k])}<span>${escHtml(names[k])}</span>${k === 'world' ? `<span class="sc-count">${loadWorldClocks().length}</span>` : ''}</button>`;
 
-    const tabsHtml = enableWorldClock
-      ? `<div class="sc-tl" role="tablist" aria-label="${escHtml(msg.ariaViews)}"><span class="sc-pill" aria-hidden="true"></span>${tabBtn('sky', 'sun', msg.tabSky)}${tabBtn('world', 'globe', msg.tabWorld, `<span class="sc-count">${loadWorldClocks().length}</span>`)}</div>`
+    const tabsHtml = hasTabs
+      ? `<div class="sc-tl${expanded ? ' sc-tl-wide' : ''}" role="tablist" aria-label="${escHtml(msg.ariaViews)}"><span class="sc-pill" aria-hidden="true"></span>${extras.tabs.map(tabBtn).join('')}</div>`
       : `<div class="sc-title">${iconSvg('sun')}<span>${escHtml(msg.tabSky)}</span></div>`;
 
-    const dialogLabel = enableWorldClock ? msg.ariaDialogWithWorld : msg.ariaDialog;
+    const dialogLabel = expanded ? extras.tabs.map(k => names[k]).join(', ') :
+      enableWorldClock ? msg.ariaDialogWithWorld : msg.ariaDialog;
 
     const moonPhaseLabel = msg.moonPhases[getMoonPhaseKey(snap.phase)];
     const litLabel = fmtMsg(msg.litPercent, { lit: Math.round(snap.frac * 100) });
@@ -1136,12 +1174,10 @@ export function mountSkyClock(
       <div class="sc-tabs">${tabsHtml}
         <button type="button" class="sc-close" aria-label="${escHtml(msg.close!)}">${iconSvg('x')}</button>
       </div>
-      ${
-        enableWorldClock
-          ? `<div class="sc-panel" id="${uid}-p-world" role="tabpanel" aria-labelledby="${uid}-t-world" ${tab === 'world' ? '' : 'hidden'}>${buildWorldPanelHtml()}</div>`
-          : ''
-      }
-      <div class="sc-panel" id="${uid}-p-sky" role="tabpanel"${enableWorldClock ? ` aria-labelledby="${uid}-t-sky"` : ''} ${tab === 'sky' ? '' : 'hidden'}>
+      ${extras.tabs.slice(1).map(k =>
+        `<div class="sc-panel" id="${uid}-p-${k}" role="tabpanel" aria-labelledby="${uid}-t-${k}" ${tab === k ? '' : 'hidden'}>${k === 'world' ? buildWorldPanelHtml() : ''}</div>`
+      ).join('')}
+      <div class="sc-panel" id="${uid}-p-sky"${hasTabs ? ` role="tabpanel" aria-labelledby="${uid}-t-sky"` : ''} ${tab === 'sky' ? '' : 'hidden'}>
         <div class="sc-stage">${buildSkySceneSvg(false, uid)}
           <div class="sc-stage-labels">
             <button type="button" class="sc-chip sc-chip-l" aria-label="${escHtml(msg.skyLocation!)} · ${escHtml(snap.loc.name)}" ${snap.loc.src === 'custom' ? 'disabled' : `aria-expanded="false" aria-controls="${uid}-location"`}>${iconSvg('pin')}<span>${escHtml(snap.loc.name)}</span></button>
@@ -1162,9 +1198,9 @@ export function mountSkyClock(
         <p class="sc-note">${buildNoteHtml()}</p>
         <button class="sc-disclose" type="button" aria-expanded="true" aria-controls="${uid}-more">${iconSvg('clock')}${escHtml(msg.details!)}<span aria-hidden="true">⌃</span></button>
         <div class="sc-more" id="${uid}-more">
-        <div class="sc-place-date" ${snap.loc.tz === localTz ? 'hidden' : ''}>${escHtml(snap.loc.name)} · ${escHtml(now.toLocaleDateString(activeLocale, { timeZone: snap.loc.tz, weekday: 'short', month: 'short', day: 'numeric' }))}</div>
+        <div class="sc-place-date" ${snap.loc.tz === localTz && !previewDate ? 'hidden' : ''}>${escHtml(snap.loc.name)} · ${escHtml(now.toLocaleDateString(activeLocale, { timeZone: snap.loc.tz, weekday: 'short', month: 'short', day: 'numeric' }))}</div>
         <div class="sc-scrub">
-          <input type="range" min="0" max="${length - 1}" step="1" value="${minsOfDay(now)}" aria-label="${escHtml(msg.ariaScrubber)}" aria-valuetext="${formatShortTime(now, use12h)}" style="--sc-trk:linear-gradient(90deg, ${trk})">
+          <input type="range" min="0" max="${length - 1}" step="1" value="${minsOfDay(now)}" aria-label="${escHtml(previewDate ? msg.preview : msg.ariaScrubber)}" aria-valuetext="${formatShortTime(now, use12h)}" style="--sc-trk:linear-gradient(90deg, ${trk})">
 
           <div class="sc-sl"><span>${midnight}:${midnight}</span><span class="sc-hint">${escHtml(formatShortTime(new Date((day.start + day.end) / 2), use12h))}</span><button type="button" class="sc-link-btn" data-sky-now hidden>${iconSvg('refresh')}${escHtml(msg.backToNow)}</button><span>${axisEnd}:${midnight}</span></div>
         </div>
@@ -1192,6 +1228,8 @@ export function mountSkyClock(
 
   function updateSkyChips(pop: Element, date: Date): void {
     const snap = getSnapshot(date);
+    const stage = pop.querySelector<HTMLElement>('.sc-stage');
+    if (stage) extras.decorate(stage, date);
     const isPreview = Boolean(previewDate);
     const pv = pop.querySelector<HTMLElement>('.sc-prev');
     const nx = pop.querySelector<HTMLElement>('.sc-next');
@@ -1220,7 +1258,7 @@ export function mountSkyClock(
   }
 
   function refreshClockFormat(pop: Element): void {
-    const snap = getSnapshot();
+    const snap = getSnapshot(previewDate ?? new Date());
     const times = snap.times;
     const day = solarDay(snap.date, snap.loc);
     const hint = pop.querySelector('.sc-hint');
@@ -1351,6 +1389,7 @@ export function mountSkyClock(
     isOpen = false;
     worldShift = 0;
     previewDate = null;
+    extras.close();
     movePanel(false);
     btn.setAttribute('aria-expanded', 'false');
     cancelAnimationFrame(sweepRaf);
@@ -1362,7 +1401,7 @@ export function mountSkyClock(
     host.dispatchEvent(new CustomEvent('skyclock:close', { bubbles: true }));
   }
 
-  function openPopover(forceTab?: SkyClockTab): void {
+  function openPopover(forceTab?: SkyClockTab, selected: Date | null = null): void {
     hideHover(true);
     const retainedDetails = isOpen ? popover.querySelector('.sc-disclose')?.getAttribute('aria-expanded') : null;
     if (!isOpen && document.activeElement instanceof HTMLElement && document.activeElement !== document.body) {
@@ -1372,12 +1411,15 @@ export function mountSkyClock(
     }
 
     const savedTab = keys ? store.get(keys.tab) : null;
-    const initialTab: SkyClockTab =
-      enableWorldClock && (forceTab === 'world' || (!forceTab && savedTab === 'world'))
-        ? 'world'
-        : 'sky';
-
-    previewDate = null;
+    const wanted = forceTab ?? savedTab;
+    const initialTab = extras.tabs.find(k => k === wanted) ?? 'sky';
+    extras.close();
+    extras.refresh();
+    cancelAnimationFrame(sweepRaf);
+    cancelAnimationFrame(worldShiftRaf);
+    previewDate = selected;
+    worldShift = 0;
+    activeTab = initialTab;
     popover.innerHTML = buildPopoverHtml(initialTab);
     popover.dataset.day = String(solarDay(new Date(), getLocation()).start);
     popover.hidden = false;
@@ -1392,10 +1434,13 @@ export function mountSkyClock(
     const rng = pop.querySelector<HTMLInputElement>('.sc-scrub input');
     const backBtn = pop.querySelector<HTMLButtonElement>('[data-sky-now]');
     const hintEl = pop.querySelector<HTMLElement>('.sc-hint');
-    const now = new Date();
-
-    previewDate = null;
+    const now = selected ?? new Date();
+    if (backBtn && hintEl) {
+      backBtn.hidden = !selected;
+      hintEl.hidden = !!selected;
+    }
     tickPopoverClock(pop);
+    updateSkyChips(pop, now);
     paintSkySceneSvg(svg, getSnapshot(now), msg);
     sweeping = false;
 
@@ -1407,7 +1452,7 @@ export function mountSkyClock(
       if (!on && previewDate) backBtn?.click();
       positionFloating(popover, 8);
     };
-    expand(retainedDetails != null ? retainedDetails === 'true' : window.innerWidth > 480 && window.innerHeight > 700 && popover.scrollHeight <= window.innerHeight - 24);
+    expand(selected != null || (retainedDetails != null ? retainedDetails === 'true' : window.innerWidth > 480 && window.innerHeight > 700 && popover.scrollHeight <= window.innerHeight - 24));
     toggle.onclick = () => expand(more.hidden);
     pop.querySelector<HTMLButtonElement>('.sc-close')!.onclick = () => closePopover(true);
     const picker = pop.querySelector<HTMLElement>('.sc-location');
@@ -1496,7 +1541,8 @@ export function mountSkyClock(
       rng.addEventListener('input', () => {
         cancelAnimationFrame(sweepRaf);
         sweeping = false;
-        const d = new Date(solarDay(new Date(), getLocation()).start + Number(rng.value) * 60000);
+        const d = new Date(solarDay(now, getLocation()).start + Number(rng.value) * 60000);
+        if (hasCalendar) worldShift = 0;
         previewDate = d;
         paintSkySceneSvg(svg, getSnapshot(d), msg);
         updateSkyChips(pop, d);
@@ -1505,6 +1551,10 @@ export function mountSkyClock(
         hintEl.hidden = true;
       });
       backBtn.addEventListener('click', () => {
+        if (selected) {
+          openPopover('sky');
+          return;
+        }
         const from = previewDate || new Date();
         const to = new Date();
         previewDate = null;
@@ -1543,38 +1593,34 @@ export function mountSkyClock(
       });
     });
 
-    // Tabs (Sky & theme / World clock)
-    if (enableWorldClock) {
+    if (hasTabs) {
       const tabs = [...pop.querySelectorAll<HTMLButtonElement>('[data-sktab]')];
       const pill = pop.querySelector<HTMLElement>('.sc-pill');
-      const movePill = (tabEl: HTMLButtonElement, animate: boolean) => {
-        if (!pill) return;
-        if (!animate) pill.style.transition = 'none';
-        pill.style.width = `${tabEl.offsetWidth}px`;
-        pill.style.transform = `translateX(${tabEl.offsetLeft}px)`;
-        if (!animate) {
-          requestAnimationFrame(() =>
-            requestAnimationFrame(() => {
-              pill.style.transition = '';
-            }),
-          );
-        }
-      };
-
       const showTab = (k: SkyClockTab, animate: boolean) => {
+        if (animate && k === activeTab) return;
+        if (hasCalendar && activeTab === 'world' && worldShift && (k === 'sky' || k === 'calendar')) {
+          openPopover(k, getWorldTime());
+          return;
+        }
+        if (!animate && pill) {
+          pill.style.transition = 'none';
+          requestAnimationFrame(() => { pill.style.transition = ''; });
+        }
+        const forward = extras.tabs.indexOf(k) > extras.tabs.indexOf(activeTab);
+        activeTab = k;
         tabs.forEach((t) => {
           const on = t.dataset.sktab === k;
           t.setAttribute('aria-selected', String(on));
           t.tabIndex = on ? 0 : -1;
-          if (on) movePill(t, animate);
         });
-        pop.querySelectorAll<HTMLElement>('.sc-panel').forEach((p) => {
+        pop.querySelectorAll<HTMLElement>(':scope > .sc-panel').forEach((p) => {
           const on = p.id === `${uid}-p-${k}`;
           p.hidden = !on;
+          if (on) void extras.show(k, p, previewDate);
           p.classList.remove('sc-in', 'sc-l', 'sc-r');
           if (on && animate && !prefersReducedMotion()) {
             void p.offsetWidth;
-            p.classList.add('sc-in', k === 'world' ? 'sc-r' : 'sc-l');
+            p.classList.add('sc-in', forward !== (activeDir === 'rtl') ? 'sc-r' : 'sc-l');
           }
         });
         const fmt = pop.querySelector<HTMLElement>('.sc-fmt')!;
@@ -1585,6 +1631,10 @@ export function mountSkyClock(
           if (!pop.dataset.wc) {
             pop.dataset.wc = '1';
             wireWorldPanel(pop);
+          } else {
+            const shift = pop.querySelector<HTMLInputElement>('.sc-wm-shift input')!;
+            shift.value = String(worldShift);
+            shift.dispatchEvent(new Event('input'));
           }
           renderWorldList(pop);
           void ensureWorldMap(pop);
@@ -1617,7 +1667,7 @@ export function mountSkyClock(
     }
 
     // Move keyboard focus into the dialog cleanly
-    const activeTabBtn = enableWorldClock
+    const activeTabBtn = hasTabs
       ? pop.querySelector<HTMLButtonElement>('.sc-tab[aria-selected="true"]')
       : null;
     const focusTarget =
@@ -1793,7 +1843,8 @@ export function mountSkyClock(
     }
     paintSkySceneSvg(btn.querySelector<SVGSVGElement>('.sc-sky-svg'), getSnapshot(), msg);
     checkDynamicTransition();
-    if (pop && popover.dataset.day !== String(solarDay(new Date(), getLocation()).start)) {
+    extras.refresh();
+    if (pop && !previewDate && (activeTab === 'sky' || activeTab === 'world') && popover.dataset.day !== String(solarDay(new Date(), getLocation()).start)) {
       openPopover(worldVisible ? 'world' : 'sky');
       return;
     }
@@ -1828,8 +1879,7 @@ export function mountSkyClock(
     hideHover(true);
     updateButton();
     if (isOpen) {
-      const wasWorld = popover.querySelector('[data-sktab=world][aria-selected=true]');
-      openPopover(wasWorld ? 'world' : 'sky');
+      openPopover(activeTab, previewDate);
     }
   }
   onPackRegistered(code => {
@@ -1867,6 +1917,7 @@ export function mountSkyClock(
       checkDynamicTransition(false);
     },
     destroy: () => {
+      extras.close();
       life.abort();
       resizeObserver?.disconnect();
       panelMotion?.cancel();

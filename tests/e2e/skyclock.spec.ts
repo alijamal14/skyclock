@@ -153,7 +153,7 @@ test.describe('SkyClock interactive playground E2E', () => {
 
     // Interactive playground controls: starts on adaptive "auto", switch to clear/ocean/frost, 24h, and world-clock toggle
     await expect(page.locator('#playground-clock .sc-root')).toHaveAttribute('data-sc-tint', 'auto');
-    await expect(page.locator('#pg-code-out')).toContainText('<sky-clock variant="glass"></sky-clock>');
+    await expect(page.locator('#pg-code-out')).toContainText('<sky-clock variant="glass" calendar planner weather="open-meteo"></sky-clock>');
     await expect(page.locator('#pg-code-out')).toContainText('skyclock/style.css');
 
     await page.locator('[data-pg-tint="clear"]').click();

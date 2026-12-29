@@ -1,0 +1,150 @@
+.sc-cal {
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  container-type: inline-size;
+  line-height: 1.4;
+  color: var(--sc-text);
+  overflow-wrap: anywhere;
+}
+
+.sc-cal button,
+.sc-cal input,
+.sc-cal select {
+  font: inherit;
+  color: inherit;
+  border: 1px solid transparent;
+  border-radius: 11px;
+  background: transparent;
+  min-width: 0;
+  margin: 0;
+}
+
+.sc-cal button {
+  cursor: pointer;
+  min-height: 34px;
+  padding: 4px 9px;
+  transition: background-color var(--sc-d-fast);
+}
+
+.sc-cal button:disabled { opacity: .55; cursor: default; }
+.sc-cal button:not(:disabled):hover { background-color: var(--sc-primary-soft); }
+.sc-cal :focus-visible { outline: 2px solid var(--sc-primary-text); outline-offset: 1px; }
+.sc-cal button[data-cal-delete] { color: var(--sc-danger-text); }
+.sc-cal-head, .sc-cal-item, .sc-cal-actions {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+}
+
+.sc-cal-head strong { font-size: 16px; margin-inline-end: auto; }
+.sc-cal-head [data-step] { display: grid; place-items: center; padding: 4px; min-width: 30px; }
+.sc-cal-head svg { width: 16px; stroke: currentColor; fill: none; stroke-width: 1.5; }
+.sc-cal-head:dir(rtl) svg { transform: scaleX(-1); }
+.sc-cal [data-cal-today] { background: var(--sc-primary-soft); font-weight: 600; }
+.sc-cal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 2px;
+  margin: 8px 0 12px;
+}
+
+.sc-cal-grid > span { text-align: center; font-size: 12px; color: var(--sc-text-2); }
+.sc-cal-grid button { position: relative; padding: 3px 0 6px; }
+.sc-cal-grid button[aria-current] { border-color: var(--sc-primary); }
+.sc-cal-grid button[data-has-event]::after {
+  content: "";
+  position: absolute;
+  bottom: 3px;
+  inset-inline-start: calc(50% - 2px);
+  width: 4px;
+  height: 4px;
+  background: currentColor;
+  border-radius: 50%;
+}
+
+.sc-cal .sc-cal-grid button[aria-pressed=true],
+.sc-cal button.sc-cal-action:not(:disabled) {
+  background-color: var(--sc-text);
+  color: var(--sc-bg);
+  font-weight: 650;
+}
+
+.sc-cal-controls, .sc-cal-sun {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: 8px;
+}
+
+.sc-cal label {
+  display: grid;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--sc-text-2);
+  min-width: 0;
+}
+
+.sc-cal label.sc-cal-tick {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-block: 6px;
+  cursor: pointer;
+  color: inherit;
+}
+
+.sc-cal input[type=checkbox] { width: 16px; height: 16px; accent-color: var(--sc-primary); }
+.sc-cal select option { color: var(--sc-text); background: var(--sc-bg); }
+.sc-cal input:not([type=checkbox]),
+.sc-cal select {
+  width: 100%;
+  min-height: 36px;
+  background-color: var(--sc-surface);
+  border-color: var(--sc-border-strong);
+  color: var(--sc-text);
+  padding: 5px 7px;
+  font-size: 14px;
+}
+
+.sc-cal [data-cal-warning], .sc-cal [data-cal-denied] {
+  color: var(--sc-warning-text);
+  margin-top: 6px;
+}
+
+.sc-cal [data-cal-facts] {
+  margin: 10px 0;
+  border-radius: 14px;
+  padding: 12px;
+  background: linear-gradient(125deg, var(--sc-primary-soft), var(--sc-violet-soft));
+}
+
+.sc-cal-place { font-weight: 600; }
+.sc-cal-sun { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 8px; font-size: 12px; }
+.sc-cal-sun .sc-i { margin-inline-end: 3px; }
+.sc-cal-sun bdi { font-weight: 600; white-space: nowrap; }
+.sc-cal-forecast { margin-top: 6px; }
+.sc-cal-actions { gap: 8px; flex-wrap: wrap; margin: 10px 0; }
+.sc-cal-actions button {
+  flex: 1 1 auto;
+  min-height: 38px;
+  font-weight: 600;
+  background-color: var(--sc-primary-soft);
+}
+
+.sc-cal-action svg { margin-inline-end: 6px; }
+.sc-cal-edit, .sc-cal [data-cal-timed] { display: grid; gap: 10px; }
+.sc-cal-edit strong { font-size: 16px; }
+.sc-cal small { font-size: 12px; color: var(--sc-text-2); display: block; }
+.sc-cal [data-cal-agenda] > strong { display: block; margin-block: 10px 5px; }
+.sc-cal-item { background: var(--sc-primary-soft); border-radius: 11px; margin-bottom: 5px; }
+.sc-cal-item [data-cal-edit] { flex: 1; text-align: start; padding: 7px 10px; }
+.sc-cal-item bdi { font-weight: 600; }
+@container (max-width: 320px) {
+  .sc-cal-head strong { font-size: 14px; }
+  .sc-cal-head [data-cal-today] { max-width: 35%; }
+  .sc-cal-controls { grid-template-columns: 1fr 1fr; }
+  .sc-cal-sun bdi { display: block; }
+  .sc-cal [data-cal-facts] { padding: 9px; }
+}
+@media (forced-colors: active) {
+  .sc-cal button[aria-pressed=true] { outline: 2px solid Highlight; }
+}

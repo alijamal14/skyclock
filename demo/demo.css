@@ -1019,7 +1019,113 @@ h1 { font-size: clamp(32px,4vw,46px); line-height: 1.18; text-wrap: balance; }
   .swatch-row, .card-swatches, .toggle-grid { flex-wrap: wrap; }
 }
 
-#site-language { width: 104px; }
+#site-language { width: 100%; max-width: none; height: 36px; }
 /* Reserve the full trigger before upgrade, including wider system clock fonts. */
 #hero-clock { min-width: 184px; justify-content: flex-end; }
 @media (max-width: 540px) { #hero-clock { min-width: 58px; } }
+
+.lang-picker { position: relative; min-width: 0; }
+.site-picker { width: 142px; height: 36px; }
+.lang-picker .lang-native-hidden {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+.lang-trigger {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  width: 100%;
+  height: 38px;
+  padding: 0 12px;
+  color: var(--text);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  font: 600 13px/1.4 system-ui, sans-serif;
+  cursor: pointer;
+}
+.lang-trigger[hidden], .lang-menu[hidden] { display: none; }
+.site-picker .lang-trigger { height: 36px; padding-inline: 10px; background: var(--surface); }
+.lang-trigger svg { flex-shrink: 0; color: var(--accent); }
+.lang-trigger bdi { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.lang-trigger::after {
+  content: "";
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-right: 1.5px solid;
+  border-bottom: 1.5px solid;
+  transform: translateY(-2px) rotate(45deg);
+  margin-inline-start: auto;
+}
+.lang-trigger[aria-expanded=true]::after { transform: translateY(1px) rotate(225deg); }
+.lang-trigger:hover, .lang-trigger[aria-expanded=true] { border-color: var(--accent); }
+.lang-trigger:focus-visible, .lang-menu input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.lang-menu {
+  position: absolute;
+  z-index: 35;
+  display: flex;
+  flex-direction: column;
+  width: min(288px, 100vw - 20px);
+  padding: 10px;
+  gap: 10px;
+  border-radius: 16px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  box-shadow: 0 12px 40px #09162f26, 0 2px 6px #09162f14;
+  font-size: 14px;
+}
+.lang-menu input {
+  flex: 0 0 36px;
+  border: 1px solid var(--border);
+  padding-inline: 10px;
+  border-radius: 9px;
+  font: inherit;
+  background: var(--surface-2);
+  color: var(--text);
+}
+.lang-menu [role=listbox] { max-height: 290px; overflow-y: auto; overscroll-behavior: contain; }
+.lang-menu [role=option] {
+  display: flex;
+  align-items: center;
+  padding: 9px 10px;
+  border-radius: 9px;
+  gap: 8px;
+  cursor: pointer;
+  font-weight: 600;
+}
+.lang-menu [role=option].active { background: color-mix(in srgb, var(--accent) 12%, var(--surface)); }
+.lang-menu [role=option]:hover { box-shadow: inset 0 0 0 1px var(--accent); }
+.lang-menu [role=option]::after { content: ""; width: 13px; }
+.lang-menu [aria-selected=true]::after { content: "✓"; color: var(--accent); }
+.lang-menu bdi { flex: 1; text-align: match-parent; }
+.lang-menu small, .lang-menu [role=status] { color: var(--text-2); font-weight: 400; }
+.lang-menu mark { background: #ffe593; color: #16213a; border-radius: 2px; }
+@media (forced-colors: active) {
+  .lang-menu [role=option].active { outline: 1px solid Highlight; outline-offset: -1px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .lang-menu { animation: menu-in 140ms ease-out; }
+  @keyframes menu-in { from { opacity: 0; transform: translateY(-3px); } }
+}
+@media (prefers-reduced-motion: reduce) {
+  #hero-scene *, .hero-actions button, .swatch-btn { animation: none !important; transition: none !important; }
+  .hero-actions button:hover, .swatch-btn:hover { transform: none; }
+}
+@media (max-width: 540px) {
+  .site-picker { width: min(34vw, 142px); }
+}
+.toggle-pill input { flex-shrink: 0; }
+.toggle-pill span, .btn-secondary, .btn-primary, .stage-btn { overflow-wrap: anywhere; }
+.hero-actions { gap: 8px; }
+.hero-actions button { height: auto; min-height: 40px; padding: 6px 12px; }
+.hero-actions button:disabled { opacity: .5; cursor: not-allowed; transform: none; }
+.preview-actions .stage-btn { height: auto; min-height: 34px; padding: 6px 10px; }
+.snippet-notes { display: flex; flex-wrap: wrap; gap: 6px 20px; padding-block-start: 10px; font-size: 12px; }
+.snippet-notes a { color: var(--accent); text-underline-offset: 3px; }
+.code-preview pre { white-space: pre-wrap; overflow-wrap: anywhere; }
