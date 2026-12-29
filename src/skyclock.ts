@@ -184,7 +184,7 @@ export function mountSkyClock(
   const life = new AbortController();
   const { signal } = life;
 
-  const localTz = getLocalTimeZone();
+  let localTz = getLocalTimeZone();
   let tzDay = isoDay(new Date());
   let cachedTzInfo: ReturnType<typeof getTimeZoneInfo> | null = null;
   let cachedLoc: SkyLocation | null = null;
@@ -358,6 +358,19 @@ export function mountSkyClock(
           darkClass: options.darkClass,
         });
       }
+      updateButton();
+
+      try {
+        options.onThemeChange?.({ mode, resolved });
+      } catch {
+        /* isolate consumer callback errors */
+      }
+      host.dispatchEvent(
+        new CustomEvent('skyclock:theme', {
+          bubbles: true,
+          detail: { mode, resolved },
+        }),
+      );
     };
 
     const docWithVT = document as Document & {
@@ -374,20 +387,6 @@ export function mountSkyClock(
     } else {
       commit();
     }
-
-    updateButton();
-
-    try {
-      options.onThemeChange?.({ mode, resolved });
-    } catch {
-      /* isolate consumer callback errors */
-    }
-    host.dispatchEvent(
-      new CustomEvent('skyclock:theme', {
-        bubbles: true,
-        detail: { mode, resolved },
-      }),
-    );
   }
 
   function checkDynamicTransition(announce = true): void {
@@ -514,12 +513,11 @@ export function mountSkyClock(
     floating.style.top = `${Math.round(top)}px`;
     floating.style.right = 'auto';
 
-    if (isTooltip) {
-      const btnCenterX = r.left + r.width / 2;
-      const arrowX = Math.max(18, Math.min(fw - 18, btnCenterX - left));
-      floating.style.setProperty('--sc-ax', `${Math.round(arrowX)}px`);
-      floating.classList.toggle('sc-above', placedAbove);
-    }
+    const btnCenterX = r.left + r.width / 2;
+    const arrowX = Math.max(18, Math.min(fw - 18, btnCenterX - left));
+    floating.style.setProperty('--sc-ax', `${Math.round(arrowX)}px`);
+    if (isTooltip) floating.classList.toggle('sc-above', placedAbove);
+    else floating.style.setProperty('--sc-ay', placedAbove ? '100%' : '0%');
   }
 
   /* ---- Header Button ---- */
@@ -642,12 +640,14 @@ export function mountSkyClock(
     positionFloating(hoverEl, 12, true);
     hoverOpen = true;
     tickHover();
+    scheduleSeconds();
   }
 
   function hideHover(immediate = false): void {
     window.clearTimeout(hoverTimer);
     if (!hoverOpen) return;
     hoverOpen = false;
+    window.clearTimeout(secondsTimer);
     if (immediate || prefersReducedMotion()) {
       hoverEl.hidden = true;
       return;
@@ -1313,13 +1313,45 @@ export function mountSkyClock(
     );
   }
 
+  // Reverse the same animation on a rapid reopen so the panel never jumps to frame zero.
+  let panelMotion: Animation | undefined;
+  function movePanel(open: boolean): void {
+    popover.inert = !open;
+    if (prefersReducedMotion() || typeof popover.animate !== 'function') {
+      panelMotion?.cancel();
+      panelMotion = undefined;
+      popover.hidden = !open;
+      return;
+    }
+    if (panelMotion) {
+      if ((panelMotion.playbackRate > 0) !== open) panelMotion.reverse();
+      return;
+    }
+    const rise = popover.style.getPropertyValue('--sc-ay') === '100%' ? 6 : -6;
+    const animation = popover.animate([
+      { opacity: 0, transform: `translateY(${rise}px) scale(.95)` },
+      { opacity: 1, transform: 'translateY(0) scale(1)' },
+    ], { duration: 200, easing: 'cubic-bezier(.22,.8,.24,1)', fill: 'both' });
+    panelMotion = animation;
+    if (!open) {
+      animation.currentTime = 200;
+      animation.playbackRate = -1.5;
+    }
+    animation.onfinish = () => {
+      if (panelMotion !== animation) return;
+      popover.hidden = !isOpen;
+      panelMotion = undefined;
+      animation.cancel();
+    };
+  }
+
   function closePopover(restoreFocus = false): void {
     hideHover(true);
     if (!isOpen) return;
     isOpen = false;
     worldShift = 0;
     previewDate = null;
-    popover.hidden = true;
+    movePanel(false);
     btn.setAttribute('aria-expanded', 'false');
     cancelAnimationFrame(sweepRaf);
     sweeping = false;
@@ -1595,6 +1627,7 @@ export function mountSkyClock(
     focusTarget?.focus({ preventScroll: true });
 
     if (retainedDetails == null) {
+      movePanel(true);
       host.dispatchEvent(new CustomEvent('skyclock:open', { bubbles: true, detail: { tab: initialTab } }));
     }
   }
@@ -1689,13 +1722,18 @@ export function mountSkyClock(
   document.addEventListener(
     'visibilitychange',
     () => {
-      if (!document.hidden) {
-        updateButton();
-        checkDynamicTransition();
-        if (isOpen && popover.dataset.day !== String(solarDay(new Date(), getLocation()).start)) {
-          openPopover(popover.querySelector('[data-sktab=world][aria-selected=true]') ? 'world' : 'sky');
-        }
+      window.clearTimeout(clockTimer);
+      window.clearTimeout(secondsTimer);
+      if (document.hidden) return;
+      const zone = getLocalTimeZone();
+      if (localTz !== zone) {
+        localTz = zone;
+        if (cachedLoc?.src === 'device' && !cachedLoc.id) cachedLoc.tz = zone;
+        else if (cachedLoc?.src !== 'device') cachedLoc = null;
       }
+      cachedTzInfo = null;
+      tickClock();
+      scheduleSeconds();
     },
     { signal },
   );
@@ -1719,12 +1757,26 @@ export function mountSkyClock(
     resizeObserver.observe(popover);
   }
 
-  // 1-second tick loop (sky repaint every 30s)
-  let tickCount = 0;
-  const intervalId = window.setInterval(() => {
+  // Align to wall time. Only the visible hover clock shows seconds.
+  let secondsTimer = 0;
+  let clockTimer = 0;
+  function scheduleSeconds(): void {
+    if (document.hidden || !hoverOpen || signal.aborted) return;
+    secondsTimer = window.setTimeout(() => {
+      tickHover();
+      scheduleSeconds();
+    }, 1000 - Date.now() % 1000);
+  }
+
+  function scheduleClock(): void {
+    if (document.hidden || signal.aborted) return;
+    clockTimer = window.setTimeout(tickClock, 30_000 - Date.now() % 30_000);
+  }
+
+  function tickClock(): void {
+    if (document.hidden || signal.aborted) return;
+    scheduleClock();
     tickButton();
-    tickHover();
-    tickCount++;
 
     const pop = isOpen ? popover.querySelector<HTMLElement>('.sc-pop') : null;
     const worldVisible = Boolean(
@@ -1733,10 +1785,9 @@ export function mountSkyClock(
     if (pop) tickPopoverClock(pop);
     if (pop && worldVisible) {
       tickWorldList(pop);
-      if (tickCount % 30 === 0 && worldSug.length) renderWorldSuggestions(pop);
+      if (worldSug.length) renderWorldSuggestions(pop);
     }
 
-    if (tickCount % 30 !== 0) return;
     if (pop && worldVisible && worldMapModule && enableWorldMap) {
       worldMapModule.paintWorldMap(pop, getWorldTime(), use12h, msg);
     }
@@ -1752,7 +1803,8 @@ export function mountSkyClock(
       const note = pop.querySelector('.sc-note');
       if (note && currentMode === 'dynamic') note.innerHTML = buildNoteHtml();
     }
-  }, 1000);
+  }
+  scheduleClock();
 
   let requestedLocale = options.locale;
   let requestedDir = options.dir;
@@ -1817,7 +1869,9 @@ export function mountSkyClock(
     destroy: () => {
       life.abort();
       resizeObserver?.disconnect();
-      window.clearInterval(intervalId);
+      panelMotion?.cancel();
+      window.clearTimeout(clockTimer);
+      window.clearTimeout(secondsTimer);
       window.clearTimeout(noticeTimer);
       window.clearTimeout(hoverTimer);
       cancelAnimationFrame(sweepRaf);

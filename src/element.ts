@@ -21,6 +21,9 @@ function parseBoolAttr(el: HTMLElement, name: string, fallback: boolean): boolea
   return fallback;
 }
 
+// Node can import the API during server rendering. Only a browser constructs the element.
+const ElementBase = typeof HTMLElement === 'undefined' ? (class {} as typeof HTMLElement) : HTMLElement;
+
 /**
  * `<sky-clock>` Custom Element wrapping `mountSkyClock`.
  *
@@ -41,7 +44,7 @@ function parseBoolAttr(el: HTMLElement, name: string, fallback: boolean): boolea
  * - `dir="ltr | rtl | auto"`
  * - `default-cities="london-europe-london,new-york-america-new-york,tokyo-asia-tokyo"`
  */
-export class SkyClockElement extends HTMLElement {
+export class SkyClockElement extends ElementBase {
   static observedAttributes = [
     'variant',
     'tint',

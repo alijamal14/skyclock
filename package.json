@@ -88,7 +88,7 @@
     "docs:screenshots": "npm run build:demo && node tools/screenshots.mjs",
     "graph:update": "graphify update .",
     "verify": "npm run typecheck && npm test && npm run build && npm run lint:pkg && npm run test:e2e",
-    "lint:pkg": "publint",
+    "lint:pkg": "publint && node tools/check-ssr.mjs",
     "prepublishOnly": "npm run typecheck && npm test && npm run build && npm run lint:pkg"
   },
   "devDependencies": {

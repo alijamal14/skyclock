@@ -16,6 +16,29 @@ describe('mountSkyClock & <sky-clock>', () => {
     document.body.innerHTML = '';
   });
 
+  it('notifies the host only after an animated theme reaches the DOM', () => {
+    const host = document.createElement('div');
+    const ctrl = mountSkyClock(host, { defaultMode: 'light', storagePrefix: null });
+    const observed: string[] = [];
+    host.addEventListener('skyclock:theme', () => observed.push(document.documentElement.dataset.theme!));
+    let paint!: () => void;
+    const original = Object.getOwnPropertyDescriptor(document, 'startViewTransition');
+    Object.defineProperty(document, 'startViewTransition', {
+      configurable: true,
+      value: (commit: () => void) => { paint = commit; return {}; },
+    });
+    try {
+      ctrl.setMode('dark', { animate: true });
+      expect(observed).toEqual([]);
+      paint();
+      expect(observed).toEqual(['dark']);
+    } finally {
+      if (original) Object.defineProperty(document, 'startViewTransition', original);
+      else Reflect.deleteProperty(document, 'startViewTransition');
+      ctrl.destroy();
+    }
+  });
+
   it('mounts, switches theme modes, persists preference, and cleans up completely on destroy', () => {
     const host = document.createElement('div');
     document.body.appendChild(host);
