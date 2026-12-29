@@ -20,6 +20,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Popover opening/closing animations anchor to the trigger button and handle rapid reversals smoothly.
 
 ### Fixed
+- Group simultaneous reminders, label event times across zones and distinguish repeated hours in the agenda.
+- Keep compact tabs readable on narrow screens and show actual city dates in calendar previews.
 - Glass theme text contrast (meeting WCAG 4.5:1 across all 9 tints), reduced-motion compliance, reduced idle timer work when seconds are hidden, and Node SSR-safe imports without DOM globals.
 - Polar transitions, daylight saving previews, long summer arcs, distant-city countdowns and hidden daylight events.
 - Keyboard focus wrapping, spoken time format, narrow phone labels, map legend collisions and invalid page locale handling.

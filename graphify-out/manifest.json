@@ -48,9 +48,9 @@
     "semantic_hash": ""
   },
   "playwright.config.ts": {
-    "mtime": 1798495067.0696082,
-    "seen": 1798495108.791224,
-    "ast_hash": "ae1dfe7f3355662d8c1e297a55bd8875",
+    "mtime": 1798528755.8214853,
+    "seen": 1798528802.5808601,
+    "ast_hash": "fd6d7756ab24c4494aa0c4764cd42346",
     "semantic_hash": ""
   },
   "src/astronomy.ts": {
@@ -102,9 +102,9 @@
     "semantic_hash": ""
   },
   "src/skyclock.ts": {
-    "mtime": 1798512012.2466078,
-    "seen": 1798518238.9979973,
-    "ast_hash": "657fcb4165118849c498721ce94766e7",
+    "mtime": 1798528591.9833498,
+    "seen": 1798528648.315819,
+    "ast_hash": "839a6bbd2a4adba103decab5b5a6dbf3",
     "semantic_hash": ""
   },
   "src/storage.ts": {
@@ -114,9 +114,9 @@
     "semantic_hash": ""
   },
   "src/styles/skyclock.css": {
-    "mtime": 1798512012.2449324,
-    "seen": 1798518238.9979973,
-    "ast_hash": "e18631066dc9642589731ac6fd9232af",
+    "mtime": 1798528396.9470942,
+    "seen": 1798528648.315819,
+    "ast_hash": "62aa4e931200b6758b33bb9b330491b1",
     "semantic_hash": ""
   },
   "src/theme.ts": {
@@ -210,9 +210,9 @@
     "semantic_hash": ""
   },
   "CHANGELOG.md": {
-    "mtime": 1798518040.398347,
-    "seen": 1798518238.9979973,
-    "ast_hash": "9e73437002aacc5ba26526b4ffc4c008",
+    "mtime": 1798528592.015204,
+    "seen": 1798528648.315819,
+    "ast_hash": "24bdb2d377d579cc040ecf32816f4735",
     "semantic_hash": ""
   },
   "CODE_OF_CONDUCT.md": {
@@ -222,15 +222,15 @@
     "semantic_hash": ""
   },
   "CONTRIBUTING.md": {
-    "mtime": 1798518040.5156915,
-    "seen": 1798518238.9979973,
-    "ast_hash": "381d6bfcd7895f3a2a2cf1ee0caac1d3",
+    "mtime": 1798528782.7881832,
+    "seen": 1798528802.5808601,
+    "ast_hash": "b931e066a3bcab32b1d78b199844de13",
     "semantic_hash": ""
   },
   "README.md": {
-    "mtime": 1798518040.0745766,
-    "seen": 1798518238.9979973,
-    "ast_hash": "dbd4eb92d2deae7d25e85934c60bb6c0",
+    "mtime": 1798528591.9909682,
+    "seen": 1798528648.315819,
+    "ast_hash": "8c29621d5dc9672b60b5ad994b26b0d2",
     "semantic_hash": ""
   },
   "SECURITY.md": {
@@ -390,9 +390,9 @@
     "semantic_hash": ""
   },
   "src/calendar-events.ts": {
-    "mtime": 1798511939.9925842,
-    "seen": 1798518238.9979973,
-    "ast_hash": "7196ffc06a28a91ac0b8bd6df7f1c3f6",
+    "mtime": 1798528396.9430628,
+    "seen": 1798528648.315819,
+    "ast_hash": "8384b2e976f452dbbdc52e02a4f6938c",
     "semantic_hash": ""
   },
   "src/calendar-time.ts": {
@@ -402,9 +402,9 @@
     "semantic_hash": ""
   },
   "src/calendar.ts": {
-    "mtime": 1798511979.0466397,
-    "seen": 1798518238.9979973,
-    "ast_hash": "1c8f7899ffa60a1e96886ecc317e8b5e",
+    "mtime": 1798528396.944088,
+    "seen": 1798528648.315819,
+    "ast_hash": "017a5ac8c0beb3530b31128f64b8fe2b",
     "semantic_hash": ""
   },
   "src/features.ts": {
@@ -450,9 +450,9 @@
     "semantic_hash": ""
   },
   "tests/unit/calendar.test.ts": {
-    "mtime": 1798511996.1217995,
-    "seen": 1798518238.9979973,
-    "ast_hash": "ce90fe8289e38ea8c8a2209b55bfda8c",
+    "mtime": 1798528427.4592042,
+    "seen": 1798528648.315819,
+    "ast_hash": "dd3707a5f814b3a788c581f6f6a82c72",
     "semantic_hash": ""
   },
   "tests/unit/weather.test.ts": {
@@ -483,6 +483,18 @@
     "mtime": 1798518177.4966576,
     "seen": 1798518238.9979973,
     "ast_hash": "b9442293c8def4c7dd22275f813e405c",
+    "semantic_hash": ""
+  },
+  "tests/e2e/features.spec.ts": {
+    "mtime": 1798528462.339031,
+    "seen": 1798528648.315819,
+    "ast_hash": "e94fd92e5a1c223c247be6bc54d25561",
+    "semantic_hash": ""
+  },
+  "tools/test-preview.mjs": {
+    "mtime": 1798528755.8225071,
+    "seen": 1798528802.5808601,
+    "ast_hash": "f80083d42b00a27ba57e1edb5af320e7",
     "semantic_hash": ""
   },
   "package-lock.json": {

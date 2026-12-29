@@ -221,7 +221,7 @@ Serve matching files from the same package version. Load the global bundle befor
 
 ### Calendar, planner and weather
 
-Calendar, planner, and weather are opt-in and lazy-loaded so existing embeds stay lightweight and unchanged by default.
+Calendar, Planner and Weather are opt-in. The ESM build splits them into separate chunks. The standalone browser bundle contains the modules and starts them only when enabled. Existing embeds keep their current tabs.
 
 ```html
 <sky-clock calendar planner weather="open-meteo"></sky-clock>
@@ -239,9 +239,37 @@ mountSkyClock('#header-clock', {
 });
 ```
 
-- **Storage & privacy:** Enabling `calendar` alone never writes to browser storage or requests notification permission. With `planner: true`, events are stored locally under `${storagePrefix}:planner` (or `plannerKey`); passing `storagePrefix: null` switches to temporary in-memory mode even when `plannerKey` is set.
-- **Weather consent:** Weather stays off by default. External providers (`'open-meteo'` or a custom `WeatherProvider`) never fire network requests until the user explicitly approves the provider and selected sky city. Only rounded coordinates and the time zone are sent; saved world cities and planner events are never included. Host-supplied `WeatherForecast` objects render offline without contacting any external service.
+- **Storage & privacy:** The calendar alone stores no appointments and requests no notification permission. With `planner: true`, events are stored locally under `${storagePrefix}:planner` (or `plannerKey`); passing `storagePrefix: null` switches to temporary in-memory mode even when `plannerKey` is set.
+- **Weather consent:** Weather stays off by default. External providers (`'open-meteo'` or a custom `WeatherProvider`) never fire network requests until the user explicitly approves the provider and selected sky city. Changing the provider or city, or remounting the widget, requires fresh approval. Only rounded coordinates and the time zone are sent; saved world cities and planner events are never included. Host-supplied `WeatherForecast` objects render offline without contacting any external service.
 - **Provider terms:** If you enable Open-Meteo on a commercial or high-traffic site, review [Open-Meteo's usage terms](https://open-meteo.com/en/pricing).
+
+The calendar starts in the sky city's time zone. Choose another zone to enter a meeting in that city's local time. **Preview** shows that instant in the sky and world clock. **Back to now** returns both to live time. The header, Dynamic theme and reminders always use real time.
+
+Timed appointments keep their original instant when you travel. All-day events keep their date. Appointments are saved for this browser and site. Other scripts on that origin can read them. On shared devices, use temporary storage or configure a separate key for each account and remove saved data on sign-out. Keys separate records but do not control access.
+
+Reminders appear in the widget. Users can also enable browser notifications where supported. Coincident reminders share one alert, and event titles stay out of system notifications. The page must be running for timely delivery. On return, check the calendar for missed reminders.
+
+#### Supply weather from your app
+
+Set `weather` to a forecast object or to a provider with a display name and a `load(place, signal)` function. For example, a host with an existing forecast can use the following shape.
+
+```ts
+import type { WeatherForecast } from 'skyclock';
+
+const sample: WeatherForecast = {
+  lat: 24.86, lng: 67.01, updatedAt: Date.now(),
+  current: { temperature: 24, code: 1, humidity: 48, wind: 14 },
+  attribution: 'Sample forecast',
+};
+mountSkyClock('#forecast', {
+  location: { name: 'Karachi', lat: sample.lat, lng: sample.lng, tz: 'Asia/Karachi' },
+  weather: sample,
+});
+```
+
+Supply Celsius temperatures, WMO weather codes, percentages, wind in km/h and Unix milliseconds. Optional `hourly` rows contain `time`, `temperature`, `code` and optional `rain` probability. Optional `daily` rows contain a local `date` (YYYY-MM-DD), `min`, `max` and `code`. Use the observation timestamp for real forecasts. Stale or mismatched data must not drive the scene.
+
+Custom providers receive `{ lat, lng, tz }` and an abort signal. Resolve to the same forecast shape. Keep provider keys on your server. Built-in requests use coordinates rounded to one decimal place, and users can stop updates in the Weather tab.
 
 ### Upgrading and rolling back
 

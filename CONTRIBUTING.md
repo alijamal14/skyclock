@@ -20,6 +20,8 @@ npx playwright install chromium
 npm run verify
 ```
 
+Playwright starts the production demo on `127.0.0.1:4187` with `tools/test-preview.mjs` and closes it after the tests. Your development server can keep running on port 4173. The forecast test intercepts the provider request and supplies a fixture.
+
 ## Documentation and tooling
 
 - Run `npm run docs:screenshots` to rebuild the demo and capture the six README images (`sky-light`, `sky-dark`, `world-map`, `sky-glass`, `calendar`, `weather`) at fixed Karachi times. Review the images before committing. Normal browser tests write only to Playwright output.
