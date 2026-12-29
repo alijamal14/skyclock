@@ -8,11 +8,15 @@ Sky-based theme switcher (`System`, `Light`, `Dark`, `Dynamic` sunrise/sunset) a
 
 [Live demo](https://ali.mk313.com/skyclock/) · [Changelog](./CHANGELOG.md) · [Development and deployment](./CONTRIBUTING.md)
 
-The demo follows `main`. The premium panel, sky city picker and standalone language scripts are available in the source build ahead of the next npm release. To try this revision locally, run `npm ci` and `npm run dev`.
+The demo follows `main`. The updated panel, sky city picker, searchable language picker, optional calendar/planner/weather tabs, and standalone language scripts are available in the source build ahead of the next npm release. To try this revision locally, run `npm ci` and `npm run dev`.
 
-| Sky & Theme (Light) | Sky & Theme (Dark) | Day / Night World Map | Liquid Glass Variant |
-| :---: | :---: | :---: | :---: |
-| ![Sky Light](docs/screenshots/sky-light.png) | ![Sky Dark](docs/screenshots/sky-dark.png) | ![World Map](docs/screenshots/world-map.png) | ![Liquid Glass](docs/screenshots/sky-glass.png) |
+| Sky & Theme (Light) | Sky & Theme (Dark) | Day / Night World Map |
+| :---: | :---: | :---: |
+| ![Sky Light](docs/screenshots/sky-light.png) | ![Sky Dark](docs/screenshots/sky-dark.png) | ![World Map](docs/screenshots/world-map.png) |
+
+| Liquid Glass Variant | Calendar & Planner | Weather Forecast |
+| :---: | :---: | :---: |
+| ![Liquid Glass](docs/screenshots/sky-glass.png) | ![Calendar and Planner](docs/screenshots/calendar.png) | ![Weather Forecast](docs/screenshots/weather.png) |
 
 ---
 
@@ -22,10 +26,12 @@ The demo follows `main`. The premium panel, sky city picker and standalone langu
 - **24-hour preview scrubber:** Drag across the day to preview sunrise, solar noon, dusk, and night, with an animated arc sweep back to the current time.
 - **Theme modes:** `System` (OS preference), `Light`, `Dark`, `Dynamic` (switches automatically at local sunrise and sunset), plus an optional custom `follow` mode for apps that have a workspace or server default. Selected mode shows a crisp checkmark badge right next to the sky preview. Uses the View Transitions API when available and keeps `data-theme="dark|light"` and `.dark` in sync.
 - **World clock & day/night map:** Lazy-loaded Natural Earth SVG map showing the solar terminator, civil/nautical/astronomical twilight bands, sub-solar and sub-lunar points, night-side city lights, and hover-linked pins. Includes a ±12h meeting-planner time shift slider, rolling odometer digits, and search across 85+ cities plus all IANA time zones.
-- **12 languages & RTL (opt-in):** Built-in English (`en`) plus 11 tree-shakeable locale packs (`ur`, `ar`, `es`, `fr`, `de`, `pt`, `zh`, `ja`, `hi`, `tr`, `bn`) via `skyclock/locales` or individual `skyclock/locales/<code>` imports, with automatic RTL layout for Urdu and Arabic (clock digits, coastlines, and solar timeline stay LTR).
+- **12 languages & RTL (opt-in):** Built-in English (`en`) plus 11 tree-shakeable locale packs (`ur`, `ar`, `es`, `fr`, `de`, `pt`, `zh`, `ja`, `hi`, `tr`, `bn`) via `skyclock/locales` or individual `skyclock/locales/<code>` imports, with automatic RTL layout for Urdu and Arabic (clock digits, coastlines, and solar timeline stay LTR). The demo adds a searchable language picker with native select fallback on narrow/touch screens.
+- **Calendar & personal planner (opt-in):** Enable `calendar` for a monthly daylight preview that drives both the sky and world clock for any date and time, handling polar conditions and DST repeated/skipped hours. Enable `planner` to add local browser events (with in-memory fallback when storage is unavailable), upcoming/missed reminders, cross-tab sync, and optional browser notifications.
+- **Weather forecasts (opt-in):** Off by default. Enable `weather` with host-supplied `WeatherForecast` data (offline), a custom `WeatherProvider`, or `'open-meteo'` with explicit per-city and per-provider user consent. Displays current conditions, C/F toggle, hourly strip, 7-day outlook, and illustrated sky weather layers.
 - **Hover card:** Hovering or focusing the button shows the full date, live seconds, up to 6 pinned world clocks, and the countdown to the next sunrise or sunset.
 - **Liquid glass variant:** Optional `variant="glass"` preset with specular bezel rims, concentric capsule controls, `prefers-reduced-transparency` / `prefers-contrast` fallbacks, and 9 built-in palettes (`auto`, `clear`, `frost`, `obsidian`, `emerald`, `ocean`, `amethyst`, `amber`, `rose`).
-- **Local-only:** Everything runs in the browser with no backend, API keys, or external requests. Optional geolocation rounds coordinates to ~10 km and stores them only in `localStorage`.
+- **Local-only core & SSR-safe imports:** Core sky, world clock, and calendar features run in the browser with no backend, API keys, or external requests. Optional geolocation rounds coordinates to ~10 km and stores them only in `localStorage`. Optional weather only contacts an external provider (such as Open-Meteo) after explicit user consent for the selected city and provider. Entry points (`skyclock`, `skyclock/element`, `skyclock/locales`) import cleanly in Node SSR without DOM globals.
 - **Keyboard, responsive & accessibility:** Dialog focus entry and Tab/Shift+Tab trapping, ARIA `tablist`/`tabpanel`, `radiogroup`, `combobox`/`listbox`, `tooltip`, Escape handling with focus restoration, container-query label adaptation down to `320px` phones, uncropped short-screen (`1280x650`) sky layout, and `prefers-reduced-motion` support.
 
 ---
@@ -213,6 +219,30 @@ Serve matching files from the same package version. Load the global bundle befor
 <script src="./dist/locales/ar.global.js"></script>
 ```
 
+### Calendar, planner and weather
+
+Calendar, planner, and weather are opt-in and lazy-loaded so existing embeds stay lightweight and unchanged by default.
+
+```html
+<sky-clock calendar planner weather="open-meteo"></sky-clock>
+```
+
+```ts
+import { mountSkyClock } from 'skyclock';
+import 'skyclock/style.css';
+
+mountSkyClock('#header-clock', {
+  calendar: true,
+  planner: true,
+  plannerKey: 'my-app:planner', // optional; defaults to `${storagePrefix}:planner`
+  weather: 'open-meteo', // or a custom WeatherProvider / host-supplied WeatherForecast
+});
+```
+
+- **Storage & privacy:** Enabling `calendar` alone never writes to browser storage or requests notification permission. With `planner: true`, events are stored locally under `${storagePrefix}:planner` (or `plannerKey`); passing `storagePrefix: null` switches to temporary in-memory mode even when `plannerKey` is set.
+- **Weather consent:** Weather stays off by default. External providers (`'open-meteo'` or a custom `WeatherProvider`) never fire network requests until the user explicitly approves the provider and selected sky city. Only rounded coordinates and the time zone are sent; saved world cities and planner events are never included. Host-supplied `WeatherForecast` objects render offline without contacting any external service.
+- **Provider terms:** If you enable Open-Meteo on a commercial or high-traffic site, review [Open-Meteo's usage terms](https://open-meteo.com/en/pricing).
+
 ### Upgrading and rolling back
 
 Replace the JS, optional language packs and CSS together. Existing custom elements, controller calls, storage prefixes and CSS variables continue to work. The layout inside the dialog has changed. Use the public styling variables for custom colors and spacing. Test Dynamic mode and any host-managed theme on a staging page. To roll back, restore all files from the previous release together. Earlier versions can read the coordinates of a selected city but may interpret them as device coordinates.
@@ -236,6 +266,10 @@ Replace the JS, optional language packs and CSS together. Existing custom elemen
 | `allowGeolocation` | `boolean` | `true` | Show the optional "Use my location" geolocation control. |
 | `worldClock` | `boolean` | `true` | Show the World Clock tab and pinned hover clocks. |
 | `worldMap` | `boolean` | `true` | Render the lazy-loaded Natural Earth day/night SVG map. |
+| `calendar` | `boolean` | `false` | Enable the monthly daylight preview calendar tab. |
+| `planner` | `boolean` | `false` | Enable local events and reminders (also enables `calendar`). |
+| `plannerKey` | `string` | `undefined` | Custom `localStorage` key for planner events (`storagePrefix: null` still disables storage). |
+| `weather` | `WeatherSource \| false` | `false` | Optional weather tab and sky effects: `'open-meteo'`, custom `WeatherProvider`, or offline host-supplied `WeatherForecast`. |
 | `defaultClockFormat` | `'12' \| '24'` | `'12'` | Default time format when none is saved. |
 | `defaultCities` | `Array<string \| CityEntry>` | London, New York, Tokyo | Cities shown on first visit. |
 | `extraCities` | `CityEntry[]` | `[]` | Additional custom cities merged into the searchable catalog. |
@@ -251,7 +285,7 @@ Replace the JS, optional language packs and CSS together. Existing custom elemen
 
 ### `<sky-clock>` HTML Attributes
 
-`variant`, `tint`, `surface-class`, `mode`, `locale`, `dir`, `storage-prefix` (`"none"` disables storage), `storage-key`, `align`, `clock-format`, `manage-document`, `allow-geolocation`, `world-clock`, `world-map`, `default-cities` (comma-separated city IDs).
+`variant`, `tint`, `surface-class`, `mode`, `locale`, `dir`, `storage-prefix` (`"none"` disables storage), `storage-key`, `align`, `clock-format`, `manage-document`, `allow-geolocation`, `world-clock`, `world-map`, `calendar`, `planner`, `planner-key`, `weather` (`"open-meteo"`), `default-cities` (comma-separated city IDs).
 
 ---
 

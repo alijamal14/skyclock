@@ -7,15 +7,20 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ## [Unreleased]
 
 ### Added
+- Opt-in monthly daylight calendar (`calendar`) and personal planner (`planner`, `plannerKey`) with DST repeated/skipped hour handling, local event persistence with in-memory fallback, missed/upcoming reminder surfacing, cross-tab sync, and optional browser notifications.
+- Opt-in weather forecasts (`weather`: `'open-meteo'`, custom `WeatherProvider`, or host-supplied `WeatherForecast`) with explicit per-city/provider consent, C/F toggle, hourly strip, 7-day outlook, and illustrated sky weather layers.
 - Searchable sky location picker, automatic reset and an optional IANA time zone for fixed locations.
-- Localized public demo and city search across 12 languages, standalone language scripts and controller locale updates.
-- Reproducible documentation screenshots and local verification and graph update commands.
+- Localized public demo and city search across 12 languages, searchable desktop language picker (native select on narrow/touch screens), independent widget language selection, standalone language scripts and controller locale updates.
+- Reproducible documentation screenshots (including `calendar.png` and `weather.png`), Node SSR smoke test (`tools/check-ssr.mjs` via `lint:pkg`), local verification and graph update commands.
+- Dual-publishing of scoped `@alijamal14/skyclock` to GitHub Packages in `.github/workflows/release.yml` alongside unscoped `skyclock` on npmjs.com.
 
 ### Changed
 - The illustrated village, daylight path and compact theme cards replace the previous panel. Sky details collapse on small screens.
 - The sky follows the selected city. The clock and Here row stay on device time. The meeting planner shifts all world views together.
+- Popover opening/closing animations anchor to the trigger button and handle rapid reversals smoothly.
 
 ### Fixed
+- Glass theme text contrast (meeting WCAG 4.5:1 across all 9 tints), reduced-motion compliance, reduced idle timer work when seconds are hidden, and Node SSR-safe imports without DOM globals.
 - Polar transitions, daylight saving previews, long summer arcs, distant-city countdowns and hidden daylight events.
 - Keyboard focus wrapping, spoken time format, narrow phone labels, map legend collisions and invalid page locale handling.
 - Explicit storage opt-out now takes precedence over key overrides. Switching languages retains the active theme and clock format.

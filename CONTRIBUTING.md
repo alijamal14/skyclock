@@ -22,7 +22,8 @@ npm run verify
 
 ## Documentation and tooling
 
-- Run `npm run docs:screenshots` to rebuild the demo and capture the four README images at fixed Karachi times. Review the images before committing. Normal browser tests write only to Playwright output.
+- Run `npm run docs:screenshots` to rebuild the demo and capture the six README images (`sky-light`, `sky-dark`, `world-map`, `sky-glass`, `calendar`, `weather`) at fixed Karachi times. Review the images before committing. Normal browser tests write only to Playwright output.
+- `tools/check-ssr.mjs` (invoked by `npm run lint:pkg`) verifies that the built entry points (`skyclock`, `skyclock/element`, `skyclock/locales`, `skyclock/locales/ur`) import cleanly in Node without DOM globals.
 - Run `npm run graph:update` with Graphify installed to refresh the code graph. Check that the graph includes the changed sources and excludes build products and local paths.
 - When changing a locale, check the widget messages in `src/i18n`, city aliases, the site in `demo/languages.ts`, direction and the standalone script. Test at 320 px and with a short desktop window.
 
@@ -39,4 +40,4 @@ Pushing `main` runs CI and publishes `demo-dist` through GitHub Pages. Verify th
 
 ## Releasing
 
-Pushing a `vX.Y.Z` tag triggers `.github/workflows/release.yml`, which runs `typecheck`, unit tests, builds, `publint`, publishes to npm via OIDC Trusted Publishing on Node 24 with Sigstore provenance (no `NPM_TOKEN` secret required), and creates the GitHub Release.
+Pushing a `vX.Y.Z` tag triggers `.github/workflows/release.yml`, which runs `typecheck`, unit tests, builds, `publint`, publishes `skyclock` to npm via OIDC Trusted Publishing on Node 24 with Sigstore provenance (no `NPM_TOKEN` secret required), creates the GitHub Release, and then publishes `@alijamal14/skyclock` to GitHub Packages (`https://npm.pkg.github.com`).
