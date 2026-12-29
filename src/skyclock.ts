@@ -802,7 +802,11 @@ export function mountSkyClock(
       if (i > 0) {
         const rel = getRelativeZone(d, c.tz, msg);
         const sm = li.querySelector('.sc-wc-nm small');
-        const txt = `${rel.day} · ${rel.off}`;
+        // 'Today' would be misleading for a meeting on a future date.
+        const day = hasCalendar && previewDate
+          ? d.toLocaleDateString(activeLocale, { day: 'numeric', month: 'short', timeZone: c.tz })
+          : rel.day;
+        const txt = `${day} · ${rel.off}`;
         if (sm && sm.textContent !== txt) sm.textContent = txt;
       }
     });
@@ -1423,6 +1427,8 @@ export function mountSkyClock(
     popover.innerHTML = buildPopoverHtml(initialTab);
     popover.dataset.day = String(solarDay(new Date(), getLocation()).start);
     popover.hidden = false;
+    popover.inert = false;
+    popover.scrollTop = 0;
     isOpen = true;
     btn.setAttribute('aria-expanded', 'true');
     positionFloating(popover, 8, false);
@@ -1598,7 +1604,7 @@ export function mountSkyClock(
       const pill = pop.querySelector<HTMLElement>('.sc-pill');
       const showTab = (k: SkyClockTab, animate: boolean) => {
         if (animate && k === activeTab) return;
-        if (hasCalendar && activeTab === 'world' && worldShift && (k === 'sky' || k === 'calendar')) {
+        if (hasCalendar && worldShift && (k === 'sky' || k === 'calendar')) {
           openPopover(k, getWorldTime());
           return;
         }
@@ -1606,8 +1612,14 @@ export function mountSkyClock(
           pill.style.transition = 'none';
           requestAnimationFrame(() => { pill.style.transition = ''; });
         }
+        if ((k === 'sky' || k === 'world') && !previewDate &&
+            popover.dataset.day !== String(solarDay(new Date(), getLocation()).start)) {
+          openPopover(k);
+          return;
+        }
         const forward = extras.tabs.indexOf(k) > extras.tabs.indexOf(activeTab);
         activeTab = k;
+        popover.scrollTop = 0;
         tabs.forEach((t) => {
           const on = t.dataset.sktab === k;
           t.setAttribute('aria-selected', String(on));

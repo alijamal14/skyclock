@@ -6,7 +6,7 @@ export default defineConfig({
   retries: 0,
   reporter: [['list']],
   use: {
-    baseURL: 'http://127.0.0.1:4173',
+    baseURL: 'http://127.0.0.1:4187',
     timezoneId: 'Asia/Karachi',
     locale: 'en-US',
     viewport: { width: 1280, height: 800 },
@@ -19,10 +19,5 @@ export default defineConfig({
       use: { ...devices['Desktop Chrome'] },
     },
   ],
-  webServer: {
-    command: 'npx vite preview --config vite.config.demo.ts --outDir ../demo-dist --port 4173 --strictPort --host 127.0.0.1',
-    port: 4173,
-    reuseExistingServer: !process.env.CI,
-    timeout: 20_000,
-  },
+  globalSetup: './tools/test-preview.mjs',
 });

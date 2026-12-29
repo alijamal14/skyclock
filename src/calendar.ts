@@ -57,10 +57,12 @@ export function createCalendar(ctx: CalendarOptions) {
   const schedule = ctx.planner ? createSchedule({
     ...ctx,
     changed: refresh,
-    alert(event) {
+    alert(events) {
       const reminder = calendarCopy(ctx.locale()).reminder;
-      ctx.notify(reminder + ' · ' + event.title);
-      return reminder;
+      const count = new Intl.NumberFormat(ctx.locale()).format(events.length);
+      const label = events.length > 1 ? reminder + ' × ' + count : reminder;
+      ctx.notify(events.length > 1 ? label : label + ' · ' + events[0]!.title);
+      return label;
     },
   }) : null;
 
@@ -322,10 +324,18 @@ export function createCalendar(ctx: CalendarOptions) {
     const upcoming = events.filter(e => !due.includes(e) && onDay(e) !== date &&
       (e.at === null ? e.day > today : e.at > now)).slice(0, 3);
     const row = (event: Appointment) => {
-      const when = event.at === null ? words.allDay : clock(new Date(event.at), event.zone) + ' · ' + event.zone;
+      const short = { month: 'short', day: 'numeric' } as const;
+      const localTime = (at: number, tz: string) => {
+        const instant = new Date(at);
+        const day = dayIn(instant, tz);
+        const offset = possibleTimes(day, timeIn(instant, tz), tz).length > 1 ? ' ' + offsetLabel(at, tz) : '';
+        return dayLabel(day, short) + ' · ' + clock(instant, tz) + offset + ' · ' + tz;
+      };
+      const when = event.at === null ? dayLabel(event.day, short) + ' · ' + words.allDay :
+        localTime(event.at, zone) + (zone === event.zone ? '' : ' (' + localTime(event.at, event.zone) + ')');
       const countdown = event.at !== null && event.at > now
         ? ' · ' + formatCompactDuration(Math.ceil((event.at - now) / MINUTE), m) : '';
-      const caption = dayLabel(event.day, { month: 'short', day: 'numeric' }) + ' · ' + when + countdown;
+      const caption = when + countdown;
       return `<div class="sc-cal-item"><button type="button" data-cal-edit="${esc(event.id)}">
         <span class="sc-sr-only">${esc(words.edit)} </span><bdi>${esc(event.title)}</bdi><small>${esc(caption)}</small></button>
         ${due.includes(event) ? `<button type="button" data-cal-dismiss="${esc(event.id)}" aria-label="${esc(words.dismiss)}">${iconSvg('x')}</button>` : ''}</div>`;

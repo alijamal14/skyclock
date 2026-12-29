@@ -36,7 +36,7 @@ describe('calendar dates', () => {
 describe('calendar and local reminders', () => {
   let abort: AbortController;
   const location = () => ({ name: 'Karachi', lat: 24.86, lng: 67.01, tz: 'Asia/Karachi', src: 'custom' as const });
-  const host = document.createElement('div');
+  let host: HTMLDivElement;
   const options = () => ({
     host, signal: abort.signal, planner: true, storageKey: 'test:events', locale: () => 'en',
     location, weather: () => '', notify: vi.fn(), preview: vi.fn(),
@@ -46,6 +46,7 @@ describe('calendar and local reminders', () => {
   });
 
   beforeEach(() => {
+    host = document.createElement('div');
     abort = new AbortController();
     localStorage.clear();
     vi.useFakeTimers();
@@ -130,6 +131,10 @@ describe('calendar and local reminders', () => {
     expect(JSON.parse(localStorage.getItem(ctx.storageKey)!).events[0].at).toBe(expected);
     ctx.location = () => ({ ...location(), tz: 'Europe/London' });
     cal.render(host, new Date(expected));
+    const caption = input('[data-cal-edit]').textContent!;
+    expect(caption).toContain('UTC-05:00');
+    expect(caption.indexOf('Europe/London')).toBeGreaterThan(-1);
+    expect(caption.indexOf('Europe/London')).toBeLessThan(caption.indexOf('America/New_York'));
     click('[data-cal-edit]');
     expect(input('[data-cal-zone]').value).toBe('America/New_York');
     expect(input('[data-cal-offset]').value).toBe(String(expected));
@@ -155,6 +160,18 @@ describe('calendar and local reminders', () => {
     await vi.advanceTimersByTimeAsync(500);
     expect(alert).toHaveBeenCalledTimes(1);
     expect(b.events[0]?.alerted).toBe(true);
+  });
+
+  it('groups simultaneous reminders without dropping events or disclosing titles', async () => {
+    const ctx = options();
+    localStorage.setItem(ctx.storageKey, JSON.stringify({
+      events: [event(Date.now()), { ...event(Date.now() + 900000), id: 'two', lead: 15 }],
+    }));
+    createCalendar(ctx).render(host, null);
+    await vi.advanceTimersByTimeAsync(100);
+    expect(ctx.notify).toHaveBeenCalledTimes(1);
+    expect(ctx.notify.mock.calls[0]![0]).toMatch(/× 2/);
+    expect(host.querySelectorAll('[data-cal-dismiss]')).toHaveLength(2);
   });
 
   it('lists overdue reminders on return without another notification', async () => {

@@ -40,7 +40,7 @@ interface ScheduleOptions {
   storageKey: string | null;
   signal: AbortSignal;
   changed: () => void;
-  alert: (event: Appointment) => string;
+  alert: (events: Appointment[]) => string;
 }
 
 /** Keep one pending timeout per planner. Re-read before a write so other tabs' events survive. */
@@ -114,13 +114,13 @@ export function createSchedule({ host, storageKey: key, changed, alert, signal }
       for (const event of due) event.alerted = true;
       write();
       // Old reminders stay in the agenda. Do not replay notifications on resume.
-      const recent = due.find(event => now - dueAt(event) < MINUTE);
-      if (recent) {
+      const recent = due.filter(event => now - dueAt(event) < MINUTE);
+      if (recent.length) {
         const label = alert(recent);
         if (state.notifications && typeof Notification !== 'undefined' && Notification.permission === 'granted') {
           try {
             // Keep private appointment titles off the OS lock screen.
-            new Notification('SkyClock', { body: label, tag: 'skyclock-' + recent.id });
+            new Notification('SkyClock', { body: label, tag: 'skyclock-' + recent[0]!.id });
           } catch { /* Browser notifications can be unavailable on mobile. */ }
         }
       }

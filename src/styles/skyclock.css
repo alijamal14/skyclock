@@ -2750,6 +2750,11 @@ sky-clock {
   .sc-popover .sc-modes:has(> :nth-child(5)) { grid-template-columns: repeat(3,1fr); }
   .sc-popover .sc-tl .sc-tab { padding: 4px 7px; font-size: 12px; }
   .sc-popover .sc-tab svg { display: none; }
+  .sc-popover .sc-tl-wide .sc-tab {
+    flex: 1 1 auto;
+    padding: 5px 2px;
+    font-size: 11px;
+  }
   .sc-popover .sc-clock-time { font-size: 24px; }
   .sc-popover .sc-clock { gap: 5px; }
   .sc-popover .sc-fmt button { padding-inline: 7px; }
