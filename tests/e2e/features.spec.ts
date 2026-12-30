@@ -9,7 +9,7 @@ test('the classic embed stays offline and glass selection labels remain legible'
   await page.goto('/');
   const panel = page.locator('.sc-popover:visible');
   await page.locator('#hero-clock .sc-btn').click();
-  await expect(panel.getByRole('tab')).toHaveCount(2);
+  await expect(panel.getByRole('tab')).toHaveCount(4);
   expect(await page.locator('#hero-scene').evaluate(n =>
     n.getAnimations({subtree: true}).filter(a => a.playState === 'running').length)).toBe(0);
   await page.keyboard.press('Escape');

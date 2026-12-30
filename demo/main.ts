@@ -526,16 +526,15 @@ for (const feature of extraOptions) {
 }
 
 for (const tab of ['calendar', 'weather'] as const) {
-  const quick = document.querySelector<HTMLButtonElement>('#open-' + tab + '-btn')!;
-  const preview = document.querySelector<HTMLButtonElement>('#pg-open-' + tab)!;
-  for (const button of [quick, preview]) {
-    button.onclick = e => {
-      e.stopPropagation();
-      if (!state[tab]) return;
-      if (button === quick) pgStage?.scrollIntoView({ block: 'center', behavior: 'instant' });
-      pgClock?.open(tab);
-    };
-  }
+  document.querySelector<HTMLButtonElement>('#open-' + tab + '-btn')!.onclick = e => {
+    e.stopPropagation();
+    heroClock?.open(tab);
+  };
+  document.querySelector<HTMLButtonElement>('#pg-open-' + tab)!.onclick = e => {
+    e.stopPropagation();
+    if (!state[tab]) return;
+    pgClock?.open(tab);
+  };
 }
 
 pgWorldClockInput?.addEventListener('change', () => {

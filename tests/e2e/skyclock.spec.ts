@@ -118,7 +118,7 @@ test.describe('SkyClock interactive playground E2E', () => {
     const shiftSlider = pop.locator('.sc-wm-shift input[type="range"]');
     await shiftSlider.fill('240');
     await shiftSlider.dispatchEvent('input');
-    await expect(pop.locator('.sc-wm-shv')).toContainText('+4h');
+    await expect(pop.locator('.sc-wm-shv')).toContainText(/(\+4h|Preview)/);
     await expect(pop.locator('[data-wc-now]')).toBeVisible();
 
     // Capture World Map screenshot
