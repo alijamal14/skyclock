@@ -1,6 +1,6 @@
 {
   "name": "skyclock",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Sky-based theme switcher (System, Light, Dark, Dynamic sunrise/sunset) and day/night world clock. Vanilla JS and Web Component.",
   "license": "MIT",
   "type": "module",
