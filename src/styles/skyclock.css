@@ -1739,17 +1739,17 @@ sky-clock {
 }
 
 .sc-wc-sug {
-  position: absolute;
+  max-height:min(240px,36dvh);overflow:auto;scrollbar-width:thin;
   left: 0;
   right: 0;
-  bottom: calc(100% + 6px);
+
   z-index: 5;
-  margin: 0;
+  margin: 6px 0;
   padding: 4px;
   list-style: none;
   border-radius: 12px;
   border: 1px solid var(--sc-border);
-  background: var(--sc-surface);
+  background: var(--sc-bg);
   box-shadow: var(--sc-shadow-lg);
   animation: scPop var(--sc-d-mod) var(--sc-ease-in);
 }
@@ -2855,3 +2855,17 @@ sky-clock {
   .sc-popover .sc-mode[aria-checked=true] { outline: 2px solid Highlight; }
   .sc-popover .sc-chip { background: Canvas; color: CanvasText; border: 1px solid CanvasText; }
 }
+
+.sc-wc-sug li[aria-selected=true] { background:var(--sc-primary-soft); border-inline-start:3px solid var(--sc-primary) }
+.sc-wc-sug li span,.sc-wc-sug li em small { color:var(--sc-text-2) }
+.sc-wc-search input { font-size:16px }
+.sc-popover .sc-disclose { border:1px solid var(--sc-border);background:var(--sc-surface-2);border-radius:13px;padding:10px 12px;min-height:44px;text-align:start }
+.sc-disclose span { display:flex;transition:transform .2s ease-out }
+.sc-more {overflow:clip}
+.sc-popover .sc-facts {gap:7px;border:0;padding:0}
+.sc-popover .sc-facts>div {display:grid;grid-template-columns:22px 1fr;gap:3px 7px;padding:10px;background:var(--sc-surface-2);box-shadow:none;align-items:center;color:var(--sc-text-2);overflow-wrap:anywhere}
+.sc-popover .sc-facts svg {display:block;grid-row:span 2;width:20px;height:20px}
+.sc-popover .sc-facts>div:nth-child(2) svg {color:var(--sc-danger-text)}
+.sc-popover .sc-facts>div:nth-child(3) svg {color:var(--sc-primary-text)}
+.sc-popover .sc-facts b {font-size:16px}
+@media(prefers-reduced-motion:reduce){.sc-disclose span{transition:none}}

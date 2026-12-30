@@ -52,7 +52,7 @@ export function features(options: SkyClockOptions, ctx: Context) {
         ...ctx,
         storageKey: options.storagePrefix === null ? null
           : options.plannerKey || `${options.storagePrefix ?? 'skyclock'}:planner`,
-        planner: !!options.planner,
+        planner: !!options.planner, secondary: options.secondaryCalendar, feeds: options.calendarFeeds,
         weather: date => weather?.summary(date) ?? '',
       });
     }).catch(err => { loadingCalendar = undefined; throw err; });

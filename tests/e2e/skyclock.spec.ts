@@ -130,7 +130,7 @@ test.describe('SkyClock interactive playground E2E', () => {
     await search.fill('Paris');
     const firstSuggestion = pop.locator('.sc-wc-sug li').first();
     await expect(firstSuggestion).toContainText('Paris');
-    await firstSuggestion.dispatchEvent('mousedown');
+    await firstSuggestion.click();
     await expect(pop.locator('.sc-wc-row')).toHaveCount(5);
 
     // Close hero popover via Escape
@@ -153,7 +153,7 @@ test.describe('SkyClock interactive playground E2E', () => {
 
     // Interactive playground controls: starts on adaptive "auto", switch to clear/ocean/frost, 24h, and world-clock toggle
     await expect(page.locator('#playground-clock .sc-root')).toHaveAttribute('data-sc-tint', 'auto');
-    await expect(page.locator('#pg-code-out')).toContainText('<sky-clock variant="glass" calendar planner weather="open-meteo"></sky-clock>');
+    await expect(page.locator('#pg-code-out')).toContainText('<sky-clock variant="glass" calendar calendar-feeds planner weather="open-meteo"></sky-clock>');
     await expect(page.locator('#pg-code-out')).toContainText('skyclock/style.css');
 
     await page.locator('[data-pg-tint="clear"]').click();
@@ -332,7 +332,8 @@ test.describe('Premium panel', () => {
     await expect(panel.locator('.sc-place-date')).toContainText('26');
     await expect(page.locator('html')).toHaveAttribute('data-theme','dark');
     await panel.locator('[data-sktab=world]').click();
-    await page.keyboard.press('Shift+Tab');
+    await panel.locator('.sc-wm-shift input').focus();
+    await page.keyboard.press('Tab');
     await expect(panel.locator('.sc-wc-search input')).toBeFocused();
     await panel.locator('.sc-wm-shift input').fill('240');
     await expect(panel.locator('.sc-wc-here')).toContainText('Karachi');

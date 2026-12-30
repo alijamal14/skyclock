@@ -108,3 +108,70 @@ test('weather consent gates requests and disabling clears the illustrated weathe
   await expect(panel.locator('.sc-stage')).not.toHaveAttribute('data-clouds','rain');
   expect(calls).toHaveLength(1);
 });
+
+test('calendar navigation, enhanced fields and World search', async ({page})=>{
+ await page.clock.setFixedTime(new Date('2027-01-31T12:00:00Z'));
+ await page.setViewportSize({width:375,height:667});
+ await page.goto('/');
+ await page.locator('#playground-clock').evaluate(node=>{
+   const el=node as SkyClockElement;
+   el.options={planner:true,calendarFeeds:true,variant:'glass',storagePrefix:null,manageDocument:false,worldMap:false};
+   el.open('calendar');
+ });
+ const panel=page.locator('.sc-popover:visible');
+ await panel.locator('[data-jump]').click();
+ await panel.locator('.sc-jump input').fill('2028');
+ await panel.locator('[data-month="1"]').click();
+ await expect(panel.locator('[data-cal-date="2028-02-29"]')).toHaveAttribute('aria-pressed','true');
+ await panel.locator('[data-week]').click();
+ await expect(panel.locator('[data-cal-date]')).toHaveCount(7);
+ await panel.locator('[data-alt]').selectOption('persian');
+ await expect(panel.locator('[data-cal-date] small')).toHaveCount(7);
+ await panel.locator('[data-cal-date][aria-pressed=true]').focus();
+ await panel.locator('.sc-cal-grid').evaluate(el=>{for(let i=0;i<5;i++)el.dispatchEvent(new WheelEvent('wheel',{deltaY:40,cancelable:true}))});
+ await expect(panel.locator('[data-cal-date="2028-03-07"]')).toHaveAttribute('aria-pressed','true');
+ await panel.locator('.sc-time-open').click();
+ await panel.locator('.sc-time-edit [role=listbox]').nth(1).getByText('57',{exact:true}).click();
+ await panel.locator('.sc-time-edit').getByText('Save',{exact:true}).click();
+ await expect(panel.locator('[data-cal-time]')).toHaveValue(/:57$/);
+ await panel.locator('.ts-control').click();
+ await page.keyboard.type('Karachi');
+ await panel.locator('.ts-dropdown .option').filter({hasText:'Karachi'}).first().click();
+ await expect(panel.locator('[data-cal-zone]')).toHaveValue('Asia/Karachi');
+ await panel.locator('[data-sktab=world]').click();
+ const search=panel.locator('.sc-wc-search input');
+ await search.fill('sa');
+ await expect(panel.locator('.sc-wc-list')).toBeHidden();
+ await search.press('ArrowUp');
+ await expect(panel.locator('.sc-wc-sug [aria-selected=true]')).toBeInViewport();
+ await search.press('Shift+Tab');
+ await expect(panel.locator('.sc-wc-sug')).toBeHidden();
+});
+
+test('public feeds require confirmation and remain separate from local events',async({page})=>{
+ const url='https://holidays.example/test.ics';
+ let requests=0;
+ await page.route(url,route=>{
+   requests++;
+   return route.fulfill({headers:{'access-control-allow-origin':'*'},contentType:'text/calendar',body:[
+     'BEGIN:VCALENDAR','VERSION:2.0','BEGIN:VEVENT','UID:sample','SUMMARY:Sample holiday','DTSTART;VALUE=DATE:20270115','END:VEVENT','END:VCALENDAR'
+   ].join('\r\n')});
+ });
+ await page.clock.setFixedTime(new Date('2027-01-15T09:00:00Z'));
+ await page.goto('/');
+ await page.locator('#hero-clock .sc-btn').click();
+ const panel=page.locator('.sc-popover:visible');
+ await panel.locator('[data-sktab=calendar]').click();
+ const sources=panel.locator('[data-sources]');
+ await sources.locator('summary').click();
+ await sources.locator('input[type=url]').fill(url);
+ expect(requests).toBe(0);
+ await sources.locator('[data-src=subscribe]').click();
+ await sources.locator('[role=status] button').click();
+ await expect(sources).toContainText('Sample holiday');
+ expect(requests).toBe(1);
+ await sources.locator('summary').click();
+ page.once('dialog',d=>d.accept());
+ await sources.locator('[data-src=delete]').click();
+ await expect(sources).not.toContainText('Sample holiday');
+});

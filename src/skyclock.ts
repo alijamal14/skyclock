@@ -817,6 +817,9 @@ export function mountSkyClock(
     const inp = pop.querySelector<HTMLInputElement>('.sc-wc-search input');
     if (!box || !inp) return;
     const now = getWorldTime();
+    pop.querySelector<HTMLElement>('.sc-wc-list')!.hidden = !!inp.value.trim();
+    const count=pop.querySelector<HTMLElement>('.sc-result-count')!;
+    count.textContent=inp.value.trim()?new Intl.NumberFormat(activeLocale).format(worldSug.length):'';
     if (!worldSug.length) {
       const q = inp.value.trim();
       inp.removeAttribute('aria-activedescendant');
@@ -841,6 +844,7 @@ export function mountSkyClock(
     box.hidden = false;
     inp.setAttribute('aria-expanded', 'true');
     if (worldSel >= 0) {
+      box.children[worldSel]?.scrollIntoView?.({ block: 'nearest' });
       inp.setAttribute('aria-activedescendant', `${uid}-wcs-${worldSel}`);
     } else {
       inp.removeAttribute('aria-activedescendant');
@@ -984,20 +988,17 @@ export function mountSkyClock(
     });
 
     inp.addEventListener('blur', () => {
-      window.setTimeout(() => {
-        if (!pop.contains(document.activeElement)) {
-          box.hidden = true;
-          inp.setAttribute('aria-expanded', 'false');
-        }
-      }, 120);
-    });
-
-    box.addEventListener('mousedown', (e) => {
-      const li = (e.target as Element | null)?.closest<HTMLElement>('li[data-i]');
-      if (li) {
-        e.preventDefault();
-        addWorldClock(pop, worldSug[Number(li.dataset.i)]);
+      if (!box.hidden) {
+        inp.value = '';
+        worldSug = [];
+        worldSel = -1;
+        renderWorldSuggestions(pop);
       }
+    });
+    box.addEventListener('mousedown', e => e.preventDefault());
+    box.addEventListener('click', e => {
+      const li = (e.target as Element).closest<HTMLElement>('li[data-i]');
+      if (li) addWorldClock(pop, worldSug[Number(li.dataset.i)]);
     });
 
     const showShift = () => {
@@ -1057,9 +1058,8 @@ export function mountSkyClock(
     return `${mapHtml}
       <div class="sc-wm-shift"><div class="sc-wm-shh"><span>${iconSvg('clock')}<b class="sc-wm-shv">${escHtml(msg.now)}</b></span><button type="button" class="sc-link-btn" data-wc-now hidden>${iconSvg('refresh')}${escHtml(msg.backToNow)}</button></div>
         <input type="range" min="-720" max="720" step="15" value="0" aria-label="${escHtml(msg.ariaWorldShift)}"><div class="sc-wm-ticks"><span>−12h</span><span>${escHtml(msg.shiftPlanCall)}</span><span>+12h</span></div></div>
-      <ul class="sc-wc-list" aria-label="${escHtml(msg.ariaWorldClocks)}"></ul>
-      <div class="sc-wc-add"><ul class="sc-wc-sug" id="${sugId}" role="listbox" aria-label="${escHtml(msg.ariaSuggestions)}" hidden></ul>
-        <label class="sc-wc-search">${iconSvg('search')}<input type="text" placeholder="${escHtml(msg.addCityPlaceholder)}" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="false" aria-controls="${sugId}" aria-autocomplete="list" aria-label="${escHtml(msg.ariaSearchCity)}"></label></div>`;
+      <div class="sc-wc-add"><label class="sc-wc-search">${iconSvg('search')}<input type="search" placeholder="${escHtml(msg.addCityPlaceholder)}" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="false" aria-controls="${sugId}" aria-autocomplete="list" aria-label="${escHtml(msg.ariaSearchCity)}"><span class="sc-result-count" role="status"></span></label><ul class="sc-wc-sug" id="${sugId}" role="listbox" aria-label="${escHtml(msg.ariaSuggestions)}" hidden></ul></div>
+      <ul class="sc-wc-list" aria-label="${escHtml(msg.ariaWorldClocks)}"></ul>`;
   }
 
   /* ---- Sky Panel & Popover ---- */
@@ -1200,7 +1200,7 @@ export function mountSkyClock(
           )
           .join('')}</div>
         <p class="sc-note">${buildNoteHtml()}</p>
-        <button class="sc-disclose" type="button" aria-expanded="true" aria-controls="${uid}-more">${iconSvg('clock')}${escHtml(msg.details!)}<span aria-hidden="true">⌃</span></button>
+        <button class="sc-disclose" type="button" aria-expanded="true" aria-controls="${uid}-more">${iconSvg('clock')}${escHtml(msg.details!)}<span aria-hidden="true"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7"><path d="m3 10 5-5 5 5"/></svg></span></button>
         <div class="sc-more" id="${uid}-more">
         <div class="sc-place-date" ${snap.loc.tz === localTz && !previewDate ? 'hidden' : ''}>${escHtml(snap.loc.name)} · ${escHtml(now.toLocaleDateString(activeLocale, { timeZone: snap.loc.tz, weekday: 'short', month: 'short', day: 'numeric' }))}</div>
         <div class="sc-scrub">
@@ -1453,13 +1453,22 @@ export function mountSkyClock(
     const more = pop.querySelector<HTMLElement>('.sc-more')!;
     const toggle = pop.querySelector<HTMLButtonElement>('.sc-disclose')!;
     const expand = (on: boolean) => {
-      more.hidden = !on;
+      const height = more.offsetHeight;
+      more.getAnimations?.().forEach(a => a.cancel());
+      more.hidden = false;
+      more.inert = !on;
+      if (!prefersReducedMotion() && more.animate && toggle.dataset.ready) {
+        const motion = more.animate([{height: height+'px', opacity: on ? 0 : 1},
+          {height: (on ? more.scrollHeight : 0)+'px', opacity: on ? 1 : 0}], {duration:210,easing:'ease-out'});
+        motion.onfinish = () => { more.hidden = more.inert; if (more.isConnected) positionFloating(popover, 8); };
+      } else more.hidden = !on;
+      toggle.dataset.ready = '1';
       toggle.setAttribute('aria-expanded', String(on));
       if (!on && previewDate) backBtn?.click();
       positionFloating(popover, 8);
     };
     expand(selected != null || (retainedDetails != null ? retainedDetails === 'true' : window.innerWidth > 480 && window.innerHeight > 700 && popover.scrollHeight <= window.innerHeight - 24));
-    toggle.onclick = () => expand(more.hidden);
+    toggle.onclick = () => expand(more.inert);
     pop.querySelector<HTMLButtonElement>('.sc-close')!.onclick = () => closePopover(true);
     const picker = pop.querySelector<HTMLElement>('.sc-location');
     const place = pop.querySelector<HTMLButtonElement>('.sc-chip-l')!;

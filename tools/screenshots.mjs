@@ -36,11 +36,13 @@ try {
   await page.evaluate((nowMs) => {
     const pgClock = document.getElementById('playground-clock');
     const codes = [1, 2, 1, 0, 2, 3, 61, 61, 2, 1, 0, 0];
-    const hourly = codes.map((code, i) => ({
-      time: nowMs + (i + 1) * 3_600_000,
+    const hourly = [...codes, ...codes].map((code, i) => ({
+      time: Math.floor(nowMs / 3_600_000) * 3_600_000 + (i + 1) * 3_600_000,
       temperature: 22 + Math.round(Math.sin((i / 12) * Math.PI) * 5),
       code,
       rain: code >= 51 ? 65 : 10,
+      precipitation: code >= 51 ? 1.2 : 0,
+      uv: Math.max(0, 5 - Math.abs(i - 3)),
     }));
     const daily = [
       { date: '2026-12-27', min: 15, max: 27, code: 1 },
@@ -73,11 +75,17 @@ try {
   await panel.locator('.sc-cal-grid').waitFor();
   await panel.locator('[data-cal-facts]').waitFor();
   await panel.locator('.sc-cal-forecast').waitFor();
+  await panel.locator('.ts-control').waitFor();
   await capture('calendar');
+  await panel.locator('[data-jump]').click();
+  await capture('month-picker');
+  await panel.locator('[data-jump]').click();
   await panel.locator('[data-sktab=weather]').click();
   await panel.locator('.sc-wx-card').waitFor();
   await panel.locator('.sc-wx-days').waitFor();
   await capture('weather');
+  await panel.locator('[data-wx="2026-12-28"]').click();
+  await capture('forecast-day');
   await page.keyboard.press('Escape');
 
   await page.clock.setFixedTime(new Date('2026-12-27T23:15:00+05:00'));

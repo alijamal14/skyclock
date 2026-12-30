@@ -57,6 +57,17 @@ describe('Optional weather', () => {
     expect(fetch).not.toHaveBeenCalled();
   });
 
+  it('groups all available hours by local date, preserving zero UV and rain',()=>{
+    const {panel,click}=setup({...forecast,hourly:Array.from({length:48},(_,i)=>({time:now+i*3600000,temperature:22,code:0,uv:0,rain:0,precipitation:0})),daily:[{date:'2027-01-16',min:10,max:22,code:0}]});
+    click('2027-01-16');
+    expect(panel.querySelectorAll('.sc-wx-hours>span')).toHaveLength(24);
+    expect(panel.querySelector('.sc-wx-hours')?.textContent).toContain('UV 0');
+    click('units');
+    expect(panel.querySelector('[data-wx="2027-01-16"]')?.getAttribute('aria-pressed')).toBe('true');
+    click('rolling');
+    expect(panel.querySelector('[data-wx=rolling]')).toBeNull();
+  });
+
   it('rejects mismatched locations, rejects malformed results and escapes credits', () => {
     expect(setup({ ...forecast, lat: 0 }).panel.textContent).toContain('No forecast');
     expect(setup({ ...forecast, current: { code: 5, temperature: NaN } }).panel.textContent).toContain('No forecast');

@@ -58,7 +58,7 @@ test.describe('Language controls', () => {
     await page.locator('#pg-planner').check();
     await expect(page.locator('#pg-calendar')).toBeChecked();
     await page.locator('#pg-save').uncheck();
-    await expect(snippet).toContainText('calendar planner storage-prefix="none"');
+    await expect(snippet).toContainText('calendar calendar-feeds planner storage-prefix="none"');
     await page.locator('[data-pg-code="js"]').click();
     await expect(snippet).toContainText('calendar: true');
     await expect(snippet).toContainText('planner: true');

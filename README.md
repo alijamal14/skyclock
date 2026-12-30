@@ -27,11 +27,11 @@ The demo follows `main`. The updated panel, sky city picker, searchable language
 - **Theme modes:** `System` (OS preference), `Light`, `Dark`, `Dynamic` (switches automatically at local sunrise and sunset), plus an optional custom `follow` mode for apps that have a workspace or server default. Selected mode shows a crisp checkmark badge right next to the sky preview. Uses the View Transitions API when available and keeps `data-theme="dark|light"` and `.dark` in sync.
 - **World clock & day/night map:** Lazy-loaded Natural Earth SVG map showing the solar terminator, civil/nautical/astronomical twilight bands, sub-solar and sub-lunar points, night-side city lights, and hover-linked pins. Includes a ±12h meeting-planner time shift slider, rolling odometer digits, and search across 85+ cities plus all IANA time zones.
 - **12 languages & RTL (opt-in):** Built-in English (`en`) plus 11 tree-shakeable locale packs (`ur`, `ar`, `es`, `fr`, `de`, `pt`, `zh`, `ja`, `hi`, `tr`, `bn`) via `skyclock/locales` or individual `skyclock/locales/<code>` imports, with automatic RTL layout for Urdu and Arabic (clock digits, coastlines, and solar timeline stay LTR). The demo adds a searchable language picker with native select fallback on narrow/touch screens.
-- **Calendar & personal planner (opt-in):** Enable `calendar` for a monthly daylight preview that drives both the sky and world clock for any date and time, handling polar conditions and DST repeated/skipped hours. Enable `planner` to add local browser events (with in-memory fallback when storage is unavailable), upcoming/missed reminders, cross-tab sync, and optional browser notifications.
+- **Calendar & personal planner (opt-in):** Enable `calendar` for a month and week daylight preview that drives both the sky and world clock for any date and time, handling polar conditions and DST repeated/skipped hours. Enable `planner` to add local browser events (with in-memory fallback when storage is unavailable), upcoming/missed reminders, cross-tab sync, and optional browser notifications.
 - **Weather forecasts (opt-in):** Off by default. Enable `weather` with host-supplied `WeatherForecast` data (offline), a custom `WeatherProvider`, or `'open-meteo'` with explicit per-city and per-provider user consent. Displays current conditions, C/F toggle, hourly strip, 7-day outlook, and illustrated sky weather layers.
 - **Hover card:** Hovering or focusing the button shows the full date, live seconds, up to 6 pinned world clocks, and the countdown to the next sunrise or sunset.
 - **Liquid glass variant:** Optional `variant="glass"` preset with specular bezel rims, concentric capsule controls, `prefers-reduced-transparency` / `prefers-contrast` fallbacks, and 9 built-in palettes (`auto`, `clear`, `frost`, `obsidian`, `emerald`, `ocean`, `amethyst`, `amber`, `rose`).
-- **Local-only core & SSR-safe imports:** Core sky, world clock, and calendar features run in the browser with no backend, API keys, or external requests. Optional geolocation rounds coordinates to ~10 km and stores them only in `localStorage`. Optional weather only contacts an external provider (such as Open-Meteo) after explicit user consent for the selected city and provider. Entry points (`skyclock`, `skyclock/element`, `skyclock/locales`) import cleanly in Node SSR without DOM globals.
+- **Local-only core & SSR-safe imports:** Core sky, world clock, and local calendar features run in the browser with no backend, API keys, or external requests. Optional geolocation rounds coordinates to ~10 km and stores them only in `localStorage`. Optional weather only contacts an external provider (such as Open-Meteo) after explicit user consent for the selected city and provider. Entry points (`skyclock`, `skyclock/element`, `skyclock/locales`) import cleanly in Node SSR without DOM globals.
 - **Keyboard, responsive & accessibility:** Dialog focus entry and Tab/Shift+Tab trapping, ARIA `tablist`/`tabpanel`, `radiogroup`, `combobox`/`listbox`, `tooltip`, Escape handling with focus restoration, container-query label adaptation down to `320px` phones, uncropped short-screen (`1280x650`) sky layout, and `prefers-reduced-motion` support.
 
 ---
@@ -249,6 +249,28 @@ Timed appointments keep their original instant when you travel. All-day events k
 
 Reminders appear in the widget. Users can also enable browser notifications where supported. Coincident reminders share one alert, and event titles stay out of system notifications. The page must be running for timely delivery. On return, check the calendar for missed reminders.
 
+#### Navigate and compare calendars
+
+With Calendar enabled, call `clock.open('calendar')` or select Calendar. Open the month heading to type a year and choose a month. Week and Month share the selected date. Focus a date before using the wheel, swipe horizontally, or press Page Up/Down. Hold Shift with Page Up/Down for years. The agenda scrolls independently.
+
+Choose a secondary date beneath Gregorian days. Supported identifiers are `persian`, `islamic-civil` (tabular, not a local moon sighting), `hebrew` and `chinese` (lunisolar). Availability depends on browser Intl data. An explicit host value sets the initial display on each mount. Otherwise SkyClock remembers the last selection under the planner key plus `:secondary`. Event dates stay Gregorian.
+
+Tom Select filters time zones by city, identifier or offset. Enter a time directly or open the clock for minute selection and Save. The inline editor keeps the existing time-zone and daylight-saving checks. The module build loads Tom Select and ical.js on demand. The standalone global build bundles them.
+
+![Jump to a month](docs/screenshots/month-picker.png)
+
+#### Import events or subscribe to public holidays
+
+```html
+<sky-clock calendar calendar-feeds secondary-calendar="persian"></sky-clock>
+```
+
+Enable `calendarFeeds: true` with Calendar or Planner. Expand Import, choose a local ICS file or enter a **public** HTTPS calendar URL and select Subscribe. Review the name, date range and occurrence count before saving. Local files stay on device. Subscribing contacts the provider directly without credentials. The server must allow browser CORS requests and cannot redirect. If blocked, download the ICS yourself and use file import.
+
+The browser stores URLs and read-only occurrences under the planner key plus `:sources`. Never enter private token URLs. Null storage prefixes keep sources in memory for this instance. Reimporting a filename or URL replaces that source on confirmation. Hide, manually refresh or remove it without changing personal events. Automatic refresh is opt-in and runs hourly while the calendar view stays open. Failures retain the previous snapshot. Imported events never send reminders.
+
+Limits per source include 512 KiB, 2,000 event components, 4,000 expanded occurrences and a recurrence horizon through the fifth year after the selected year. Subdaily rules are unsupported. Floating times use the selected zone at import. Use a specific UTC instant for ambiguous times. This is a read-only importer, not two-way calendar sync.
+
 #### Supply weather from your app
 
 Set `weather` to a forecast object or to a provider with a display name and a `load(place, signal)` function. For example, a host with an existing forecast can use the following shape.
@@ -266,6 +288,10 @@ mountSkyClock('#forecast', {
   weather: sample,
 });
 ```
+
+Select an enabled forecast date for that local day's available hours. The 24 h control restores the rolling forecast. Use arrows, swipe, keyboard or drag the position rail. Hourly and daily records optionally include `rain` (probability in percent), `precipitation` (millimetres) and `uv` (UV index). Daily values represent maximum probability, total precipitation and maximum UV respectively. Missing values are omitted.
+
+![Weather for a selected date](docs/screenshots/forecast-day.png)
 
 Supply Celsius temperatures, WMO weather codes, percentages, wind in km/h and Unix milliseconds. Optional `hourly` rows contain `time`, `temperature`, `code` and optional `rain` probability. Optional `daily` rows contain a local `date` (YYYY-MM-DD), `min`, `max` and `code`. Use the observation timestamp for real forecasts. Stale or mismatched data must not drive the scene.
 
@@ -294,7 +320,9 @@ Replace the JS, optional language packs and CSS together. Existing custom elemen
 | `allowGeolocation` | `boolean` | `true` | Show the optional "Use my location" geolocation control. |
 | `worldClock` | `boolean` | `true` | Show the World Clock tab and pinned hover clocks. |
 | `worldMap` | `boolean` | `true` | Render the lazy-loaded Natural Earth day/night SVG map. |
-| `calendar` | `boolean` | `false` | Enable the monthly daylight preview calendar tab. |
+| `calendar` | `boolean` | `false` | Enable the month and week daylight preview calendar tab. |
+| `secondaryCalendar` | string or false | unset | Initial secondary calendar identifier. |
+| `calendarFeeds` | boolean | false | Enable ICS files and public HTTPS subscriptions. |
 | `planner` | `boolean` | `false` | Enable local events and reminders (also enables `calendar`). |
 | `plannerKey` | `string` | `undefined` | Custom `localStorage` key for planner events (`storagePrefix: null` still disables storage). |
 | `weather` | `WeatherSource \| false` | `false` | Optional weather tab and sky effects: `'open-meteo'`, custom `WeatherProvider`, or offline host-supplied `WeatherForecast`. |

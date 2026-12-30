@@ -4,6 +4,12 @@ All notable changes to `skyclock` are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## Unreleased
+
+- Add direct month and year selection, weekly navigation, focused wheel and touch input, secondary calendars, Tom Select zones, inline time selection and notification switches.
+- Add optional ICS import and public calendar subscriptions, selected-day weather, UV and precipitation, and accessible forecast paging.
+- Fix translucent World results overlapping saved clocks. Restore sky fact icons and animate disclosure with reduced-motion support.
+
 ## [1.2.0] - 2026-12-31
 
 ### Added

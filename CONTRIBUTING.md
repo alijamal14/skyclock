@@ -24,8 +24,9 @@ Playwright starts the production demo on `127.0.0.1:4187` with `tools/test-previ
 
 ## Documentation and tooling
 
-- Run `npm run docs:screenshots` to rebuild the demo and capture the six README images (`sky-light`, `sky-dark`, `world-map`, `sky-glass`, `calendar`, `weather`) at fixed Karachi times. Review the images before committing. Normal browser tests write only to Playwright output.
+- Run `npm run docs:screenshots` to rebuild the demo and capture the eight README images (`sky-light`, `sky-dark`, `world-map`, `sky-glass`, `calendar`, `month-picker`, `weather`, `forecast-day`) at fixed Karachi times. Review the images before committing. Normal browser tests write only to Playwright output.
 - `tools/check-ssr.mjs` (invoked by `npm run lint:pkg`) verifies that the built entry points (`skyclock`, `skyclock/element`, `skyclock/locales`, `skyclock/locales/ur`) import cleanly in Node without DOM globals.
+- Test ICS subscriptions with mocked HTTPS responses. Never put personal feeds, calendar URLs or real appointments in fixtures or screenshots. For time-zone and forecast changes include a daylight-saving boundary and a source without optional metrics.
 - Run `npm run graph:update` with Graphify installed to refresh the code graph. Check that the graph includes the changed sources and excludes build products and local paths.
 - When changing a locale, check the widget messages in `src/i18n`, city aliases, the site in `demo/languages.ts`, direction and the standalone script. Test at 320 px and with a short desktop window.
 

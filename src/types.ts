@@ -177,6 +177,8 @@ export interface SkyClockOptions {
   worldMap?: boolean;
   /** Enable the monthly daylight calendar. Defaults to false. */
   calendar?: boolean;
+  secondaryCalendar?: 'persian' | 'islamic-civil' | 'hebrew' | 'chinese' | false;
+  calendarFeeds?: boolean;
   /** Enable local events and reminders. Also enables Calendar. */
   planner?: boolean;
   /** Optional event storage namespace. storagePrefix: null always wins. */

@@ -233,7 +233,7 @@ function buildSnippet(): string {
     } else if (!state.worldMap) {
       attrs.push('world-map="false"');
     }
-    if (state.calendar) attrs.push('calendar');
+    if (state.calendar) attrs.push('calendar', 'calendar-feeds');
     if (state.planner) attrs.push('planner');
     if (state.weather) attrs.push('weather="open-meteo"');
     if (!state.save) attrs.push('storage-prefix="none"');
@@ -283,7 +283,7 @@ function buildSnippet(): string {
   } else if (!state.worldMap) {
     lines.push('  worldMap: false,');
   }
-  if (state.calendar) lines.push('  calendar: true,');
+  if (state.calendar) lines.push('  calendar: true,', '  calendarFeeds: true,');
   if (state.planner) lines.push('  planner: true,');
   if (state.weather) lines.push("  weather: 'open-meteo',");
   if (!state.save) lines.push('  storagePrefix: null,');
@@ -355,7 +355,7 @@ function syncPlaygroundUI(remountClock = true): void {
       align: state.align, locale: state.locale, defaultClockFormat: state.clockFormat,
       worldClock: state.worldClock, worldMap: state.worldMap,
       allowGeolocation: state.allowGeolocation,
-      calendar: state.calendar, planner: state.planner,
+      calendar: state.calendar, planner: state.planner, calendarFeeds: true,
       weather: state.weather ? 'open-meteo' : undefined,
       storagePrefix: state.save ? 'skyclock-demo' : null,
     };
