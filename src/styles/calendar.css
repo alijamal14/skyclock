@@ -265,7 +265,8 @@
   gap: 5px;
   margin-block: 8px;
 }
-.sc-cal .sc-view select {
+.sc-cal .sc-view select,
+.sc-cal .sc-view .ts-wrapper {
   flex: 1;
 }
 .sc-cal .sc-view button[aria-pressed='true'],
@@ -323,13 +324,13 @@
 @media (prefers-reduced-motion: no-preference) {
   .sc-cal-grid,
   .sc-jump,
-  .sc-time-edit,
+  .sc-cal .flatpickr-calendar.open,
   .sc-cal .ts-dropdown {
     animation: scReveal 0.18s ease-out;
   }
   @keyframes scReveal {
     from {
-      transform: translateY(8px);
+      transform: translateY(6px);
       opacity: 0;
     }
   }
@@ -421,32 +422,147 @@
   width: 18px;
   height: 18px;
 }
-.sc-time-edit {
-  grid-column: 1/-1;
-  padding: 9px;
-  text-align: center;
-  background: var(--sc-bg);
-  border: 1px solid var(--sc-border);
-}
-.sc-time-edit > div {
-  display: flex;
-  gap: 5px;
-}
-.sc-time-edit [role='listbox'] {
-  flex: 1;
-  position: relative;
-  height: 136px;
-  overflow: auto;
+.sc-cal [data-cal-agenda],
+.sc-cal .ts-dropdown-content {
   scrollbar-width: thin;
-  scroll-snap-type: y proximity;
-  overscroll-behavior: contain;
+  scrollbar-color: var(--sc-border-strong) transparent;
 }
-.sc-time-edit [role='option'] {
+.sc-cal [data-cal-agenda]::-webkit-scrollbar,
+.sc-cal .ts-dropdown-content::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+.sc-cal [data-cal-agenda]::-webkit-scrollbar-track,
+.sc-cal .ts-dropdown-content::-webkit-scrollbar-track {
+  background: transparent;
+}
+.sc-cal [data-cal-agenda]::-webkit-scrollbar-thumb,
+.sc-cal .ts-dropdown-content::-webkit-scrollbar-thumb {
+  background: var(--sc-border-strong);
+  border-radius: 999px;
+}
+.sc-cal [data-cal-agenda]::-webkit-scrollbar-button,
+.sc-cal .ts-dropdown-content::-webkit-scrollbar-button {
+  display: none;
+}
+.sc-cal .flatpickr-calendar {
+  display: none;
+  position: static;
+  grid-column: 1 / -1;
   width: 100%;
-  scroll-snap-align: center;
+  background: var(--sc-bg);
+  border: 1px solid var(--sc-border-strong);
+  border-radius: 14px;
+  padding: 10px 12px;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.24);
+  color: var(--sc-text);
+  box-sizing: border-box;
+}
+.sc-cal .flatpickr-calendar.open {
+  display: block;
+}
+.sc-cal .flatpickr-time {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  direction: ltr;
+}
+.sc-cal .flatpickr-time .numInputWrapper {
+  position: relative;
+  flex: 1;
+  max-width: 84px;
+  height: 44px;
+}
+.sc-cal .flatpickr-time input.numInput {
+  width: 100%;
+  height: 100%;
+  min-height: 44px;
+  text-align: center;
+  font-size: 18px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  background: var(--sc-surface);
+  border: 1px solid var(--sc-border-strong);
+  border-radius: 11px;
+  padding: 0 22px 0 8px;
+  color: var(--sc-text);
+  appearance: textfield;
+}
+.sc-cal .flatpickr-time input.numInput::-webkit-inner-spin-button,
+.sc-cal .flatpickr-time input.numInput::-webkit-outer-spin-button {
+  appearance: none;
+  margin: 0;
+}
+.sc-cal .flatpickr-time .numInputWrapper span.arrowUp,
+.sc-cal .flatpickr-time .numInputWrapper span.arrowDown {
+  position: absolute;
+  right: 3px;
+  width: 20px;
+  height: 20px;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  border-radius: 6px;
+  opacity: 0.72;
+  transition: opacity 0.14s, background-color 0.14s;
+}
+.sc-cal .flatpickr-time .numInputWrapper span.arrowUp:hover,
+.sc-cal .flatpickr-time .numInputWrapper span.arrowDown:hover {
+  opacity: 1;
+  background: var(--sc-primary-soft);
+}
+.sc-cal .flatpickr-time .numInputWrapper span.arrowUp {
+  top: 2px;
+}
+.sc-cal .flatpickr-time .numInputWrapper span.arrowDown {
+  bottom: 2px;
+}
+.sc-cal .flatpickr-time .numInputWrapper span.arrowUp::after,
+.sc-cal .flatpickr-time .numInputWrapper span.arrowDown::after {
+  content: '';
+  width: 0;
+  height: 0;
+  border-left: 4px solid transparent;
+  border-right: 4px solid transparent;
+}
+.sc-cal .flatpickr-time .numInputWrapper span.arrowUp::after {
+  border-bottom: 5px solid var(--sc-text);
+}
+.sc-cal .flatpickr-time .numInputWrapper span.arrowDown::after {
+  border-top: 5px solid var(--sc-text);
+}
+.sc-cal .flatpickr-time .flatpickr-time-separator {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--sc-text-2);
+  user-select: none;
+}
+.sc-cal .flatpickr-time .flatpickr-am-pm {
+  display: grid;
+  place-items: center;
+  min-width: 54px;
+  height: 44px;
+  border-radius: 11px;
+  background: var(--sc-primary-soft);
+  color: var(--sc-primary-text);
+  font-weight: 650;
+  font-size: 14px;
+  cursor: pointer;
+  user-select: none;
+  transition: background-color 0.14s;
+}
+.sc-cal .flatpickr-time .flatpickr-am-pm:hover {
+  background: var(--sc-primary);
+  color: var(--sc-bg);
 }
 .sc-cal .ts-hidden-accessible {
-  display: none;
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  overflow: hidden !important;
+  clip: rect(0 0 0 0) !important;
+  white-space: nowrap !important;
 }
 .sc-cal .ts-wrapper {
   min-width: 0;
@@ -461,14 +577,26 @@
   background: var(--sc-surface);
   border: 1px solid var(--sc-border-strong);
   border-radius: 11px;
-  padding: 0 8px;
-  gap: 3px;
-  cursor: text;
+  padding: 0 10px;
+  gap: 6px;
+  cursor: pointer;
+  transition: border-color 0.15s, box-shadow 0.15s;
 }
 .sc-cal .ts-control::after {
-  content: '⌄';
+  content: '';
+  flex: none;
+  width: 14px;
+  height: 14px;
   margin-inline-start: auto;
-  color: var(--sc-primary-text);
+  background: var(--sc-text-2);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round' d='M4 6l4 4 4-4'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round' d='M4 6l4 4 4-4'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+  transition: transform 0.16s ease-out;
+}
+.sc-cal .ts-wrapper.dropdown-active .ts-control::after {
+  transform: rotate(180deg);
 }
 .sc-cal .ts-control .item {
   overflow: hidden;
@@ -476,42 +604,64 @@
   text-overflow: ellipsis;
 }
 .sc-cal .ts-control input {
-  min-height: 36px;
-  min-width: 4px;
-  flex: 1;
-  width: 0;
-  padding: 0;
-  border: 0;
-  background: none;
-  outline: none;
-}
-.sc-cal .ts-control:focus-within {
-  outline: 2px solid var(--sc-primary-text);
-}
-.sc-cal .input-active .item,
-.sc-cal .dropdown-active .item {
   display: none;
 }
+.sc-cal .ts-control:focus-within,
+.sc-cal .ts-wrapper.focus .ts-control {
+  outline: 2px solid var(--sc-primary-text);
+  outline-offset: 1px;
+}
 .sc-cal .ts-dropdown {
-  margin-top: 5px;
+  position: absolute;
+  inset-inline: 0;
+  top: calc(100% + 5px);
+  z-index: 25;
   background: var(--sc-bg);
   border: 1px solid var(--sc-border-strong);
-  border-radius: 12px;
-  padding: 4px;
+  border-radius: 13px;
+  padding: 5px;
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.28);
+}
+.sc-cal .ts-dropdown .dropdown-input-wrap {
+  padding: 2px 2px 6px;
+}
+.sc-cal .ts-dropdown .dropdown-input {
+  width: 100%;
+  min-height: 34px;
+  padding: 5px 9px;
+  border-radius: 9px;
+  border: 1px solid var(--sc-border-strong);
+  background: var(--sc-surface);
+  color: var(--sc-text);
+  font-size: 13px;
+  outline: none;
+}
+.sc-cal .ts-dropdown .dropdown-input:focus {
+  border-color: var(--sc-primary);
 }
 .sc-cal .ts-dropdown-content {
   overflow: auto;
   max-height: min(210px, 32dvh);
-  scrollbar-width: thin;
   overscroll-behavior: contain;
 }
 .sc-cal .ts-dropdown-content > div {
   cursor: pointer;
-  padding: 7px;
+  padding: 7px 9px;
   border-radius: 9px;
+  transition: background-color 0.12s;
 }
+.sc-cal .ts-dropdown-content > div:hover,
 .sc-cal .ts-dropdown-content .active {
   background: var(--sc-primary-soft);
+}
+.sc-cal .ts-dropdown-content .selected {
+  color: var(--sc-primary-text);
+  font-weight: 650;
+}
+.sc-cal .ts-dropdown .no-results {
+  padding: 8px;
+  text-align: center;
+  color: var(--sc-text-2);
 }
 .sc-cal .highlight {
   color: var(--sc-primary-text);

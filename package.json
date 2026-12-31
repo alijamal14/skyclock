@@ -100,6 +100,7 @@
     "@types/topojson-client": "^3.1.5",
     "@types/topojson-specification": "^1.0.5",
     "d3-geo": "^3.1.1",
+    "flatpickr": "^4.6.13",
     "happy-dom": "^17.4.4",
     "ical.js": "^2.2.1",
     "publint": "^0.3.12",

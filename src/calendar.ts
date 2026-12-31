@@ -1,5 +1,5 @@
 import { controls as labels } from './control-labels';
-import { bindPickers } from './pickers';
+import { bindPickers, enhanceSelect } from './pickers';
 import { sources } from './sources';
 import { buildMoonLitPath, getMoonIllumination, getMoonPhaseKey, solarDay } from './astronomy';
 import { CURATED_CITIES, getLocalTimeZone } from './cities';
@@ -105,6 +105,16 @@ export function createCalendar(ctx: CalendarOptions) {
       /* private storage */
     }
   let dispose = () => {};
+  let disposeAlt = () => {};
+  let disposeLead = () => {};
+  let disposeOffset = () => {};
+  const disposeAll = () => {
+    dispose();
+    disposeAlt();
+    disposeLead();
+    disposeOffset();
+    dispose = disposeAlt = disposeLead = disposeOffset = () => {};
+  };
   const feeds = ctx.feeds
     ? sources(ctx.storageKey, ctx.signal, () => {
         if (root && editing === undefined) draw();
@@ -231,12 +241,14 @@ export function createCalendar(ctx: CalendarOptions) {
         !date || (!allDay && chosen === undefined);
       if (editing === undefined) drawFacts();
     };
+    disposeOffset();
     if (offset) {
       offset.value = chosen === undefined ? '' : String(chosen);
       offset.onchange = () => {
         chosen = offset.value ? Number(offset.value) : undefined;
         toggle();
       };
+      disposeOffset = enhanceSelect(offset);
     }
     toggle();
   }
@@ -374,8 +386,9 @@ export function createCalendar(ctx: CalendarOptions) {
         /* private storage */
       }
       draw();
-      find('[data-alt]').focus({ preventScroll: true });
+      find('[data-alt]')?.focus({ preventScroll: true });
     };
+    disposeAlt = enhanceSelect(alt);
     const turn = (n: number) => {
       const target = shift(n);
       if (!/^[1-9][0-9]{3}-/.test(target)) return false;
@@ -473,7 +486,7 @@ export function createCalendar(ctx: CalendarOptions) {
     }
     const lead = event?.lead ?? null;
     const minutes = new Intl.NumberFormat(locale, { style: 'unit', unit: 'minute', unitDisplay: 'short' });
-    dispose();
+    disposeAll();
     feeds?.close();
     root!.innerHTML = `<div class="sc-cal-edit">
       <strong>${esc(event ? words.edit : words.event)}</strong>
@@ -504,6 +517,7 @@ export function createCalendar(ctx: CalendarOptions) {
     const all = find<HTMLInputElement>('[data-cal-all]');
     const leadSelect = find<HTMLSelectElement>('[data-cal-lead]');
     leadSelect.value = lead === null ? '' : String(lead);
+    disposeLead = enhanceSelect(leadSelect);
     all.onchange = () => {
       find('[data-cal-timed]').hidden = all.checked;
       selectTime();
@@ -620,7 +634,7 @@ export function createCalendar(ctx: CalendarOptions) {
   }
 
   function draw() {
-    dispose();
+    disposeAll();
     feeds?.close();
     root!.innerHTML = `${daysHtml()}${controls()}
       <div data-sources></div><div data-cal-facts></div>
@@ -675,7 +689,7 @@ export function createCalendar(ctx: CalendarOptions) {
 
   function close() {
     clearTimeout(refreshTimer);
-    dispose();
+    disposeAll();
     feeds?.close();
     root = undefined;
     editing = undefined;
