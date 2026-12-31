@@ -1496,12 +1496,27 @@ sky-clock {
 .sc-wc-list {
   display: grid;
   gap: 3px;
-  max-height: 236px;
+  max-height: 248px;
   margin: 10px 0 0;
   padding: 0;
+  overflow-x: hidden;
   overflow-y: auto;
   list-style: none;
   scrollbar-width: thin;
+  scrollbar-color: var(--sc-border-strong) transparent;
+}
+.sc-wc-list::-webkit-scrollbar {
+  width: 5px;
+}
+.sc-wc-list::-webkit-scrollbar-track {
+  background: transparent;
+}
+.sc-wc-list::-webkit-scrollbar-thumb {
+  background: var(--sc-border-strong);
+  border-radius: 999px;
+}
+.sc-wc-list::-webkit-scrollbar-button {
+  display: none;
 }
 
 .sc-wc-row {
