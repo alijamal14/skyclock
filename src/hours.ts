@@ -72,7 +72,15 @@ export function bindHours(strip: HTMLElement, scroll: number, locale: string, fo
   next!.addEventListener('click', () => go((target ?? index()) + size));
   strip.onscroll = sync;
   strip.onpointerdown = stop;
-  strip.onwheel = stop;
+  strip.onwheel = (e) => {
+    stop();
+    if (Math.abs(e.deltaY) > Math.abs(e.deltaX) && strip.scrollWidth > strip.clientWidth) {
+      const delta = e.deltaY * (e.deltaMode === 1 ? 32 : 1);
+      const before = strip.scrollLeft;
+      strip.scrollLeft += direction * delta;
+      if (strip.scrollLeft !== before) e.preventDefault();
+    }
+  };
   strip.onkeydown = (e) => {
     const delta: Record<string, number> = {
       ArrowLeft: -direction,

@@ -182,7 +182,7 @@ export function createCalendar(ctx: CalendarOptions) {
         ${numeral.format(Number(day.slice(8)))}${other ? `<small>${esc(other)}</small>` : ''}</button>`);
     }
     return `<div class="sc-cal-head">
-      <button type="button" data-jump aria-expanded="false" aria-live="polite">${esc(titleRange ?? month(date))} ⌄</button>
+      <button type="button" data-jump aria-expanded="false" aria-live="polite">${esc(titleRange ?? month(date))}<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg></button>
       <button type="button" data-cal-today>${esc(m.today)}</button>
       ${[-1, 1].map((step) => `<button type="button" data-step="${step}" aria-label="${esc(dayLabel(shift(step), { dateStyle: 'long' }))}"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="${step < 0 ? 'M10 3 5 8l5 5' : 'M6 3l5 5-5 5'}"/></svg></button>`).join('')}
     </div>

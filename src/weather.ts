@@ -172,7 +172,7 @@ function forecastHTML(
     hourly.length
       ? `<div class="sc-hours-head"><strong>${words.hourly} ${selected ? date.format(new Date(selected)) : ''}</strong>
     ${selected ? `<button data-wx="rolling">↺ 24 h</button>` : ''}
-    <span></span><button data-wx="prev" aria-label="${labels.prev}">‹</button><button data-wx="next" aria-label="${labels.next}">›</button></div><div class="sc-wx-hours" tabindex="0" role="region" aria-label="${words.hourly}">
+    <span></span><button type="button" data-wx="prev" aria-label="${labels.prev}"><svg viewBox="0 0 16 16" aria-hidden="true" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3 5 8l5 5"/></svg></button><button type="button" data-wx="next" aria-label="${labels.next}"><svg viewBox="0 0 16 16" aria-hidden="true" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3l5 5-5 5"/></svg></button></div><div class="sc-wx-hours" tabindex="0" role="region" aria-label="${words.hourly}">
     ${hourly
       .map(
         (h) => `<span><bdi>${clock(h.time)}</bdi>

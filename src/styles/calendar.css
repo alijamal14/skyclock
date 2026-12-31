@@ -252,11 +252,28 @@
 }
 
 .sc-cal [data-jump] {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   margin-inline-end: auto;
   font-size: 16px;
   font-weight: 650;
   padding-inline: 3px;
   text-align: start;
+}
+.sc-cal [data-jump] svg {
+  width: 14px;
+  height: 14px;
+  flex: none;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform 0.16s ease-out;
+}
+.sc-cal [data-jump][aria-expanded='true'] svg {
+  transform: rotate(180deg);
 }
 .sc-cal .sc-view,
 .sc-jump > div {
