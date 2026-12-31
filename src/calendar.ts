@@ -151,14 +151,22 @@ export function createCalendar(ctx: CalendarOptions) {
     const first = week ? date : date.slice(0, 7) + '-01';
     const firstWeekday = weekStart(locale);
     const offset = (new Date(first).getUTCDay() - firstWeekday + 7) % 7;
+    const isoWeek = (iso: string) => {
+      const d = new Date(iso);
+      const dayNum = d.getUTCDay() || 7;
+      d.setUTCDate(d.getUTCDate() + 4 - dayNum);
+      const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
+      return Math.ceil(((+d - +yearStart) / 86400000 + 1) / 7);
+    };
     const titleRange =
       week && Number(date.slice(0, 4)) < 9999
         ? range?.formatRange(new Date(addDays(first, -offset)), new Date(addDays(first, 6 - offset)))
         : undefined;
+    const numeral = new Intl.NumberFormat(locale);
+    const weekBadge = week && titleRange ? `<span class="sc-week-num">W${numeral.format(isoWeek(date))}</span>` : '';
     const month = (day: string) => dayLabel(day, { month: 'long', year: 'numeric' });
     const today = dayIn(new Date(), zone);
     const marked = new Set(schedule?.events.map(onDay));
-    const numeral = new Intl.NumberFormat(locale);
     const headings = Array.from({ length: 7 }, (_, i) => {
       const day = addDays('2024-01-07', i + firstWeekday);
       return `<span title="${esc(dayLabel(day, { weekday: 'long' }))}">${esc(dayLabel(day, { weekday: 'narrow' }))}</span>`;
@@ -182,7 +190,7 @@ export function createCalendar(ctx: CalendarOptions) {
         ${numeral.format(Number(day.slice(8)))}${other ? `<small>${esc(other)}</small>` : ''}</button>`);
     }
     return `<div class="sc-cal-head">
-      <button type="button" data-jump aria-expanded="false" aria-live="polite">${esc(titleRange ?? month(date))}<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg></button>
+      <button type="button" data-jump aria-expanded="false" aria-live="polite">${esc(titleRange ?? month(date))}${weekBadge}<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg></button>
       <button type="button" data-cal-today>${esc(m.today)}</button>
       ${[-1, 1].map((step) => `<button type="button" data-step="${step}" aria-label="${esc(dayLabel(shift(step), { dateStyle: 'long' }))}"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="${step < 0 ? 'M10 3 5 8l5 5' : 'M6 3l5 5-5 5'}"/></svg></button>`).join('')}
     </div>
