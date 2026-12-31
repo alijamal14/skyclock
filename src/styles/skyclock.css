@@ -1555,14 +1555,14 @@ sky-clock {
 @keyframes scWcIn {
   from {
     opacity: 0;
-    transform: translateY(6px);
+    transform: scale(0.985);
   }
 }
 
 @keyframes scWcNew {
   0% {
     opacity: 0;
-    transform: translateY(8px) scale(0.98);
+    transform: scale(0.97);
   }
   40% {
     opacity: 1;
